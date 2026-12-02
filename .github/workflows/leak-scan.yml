@@ -1,4 +1,4 @@
-# CI backstop for public-release leak scanning plus backend/frontend checks.
+# CI backstop for the leak scanning from docs/complete/public-release-2026-12.md plus backend/frontend checks.
 #
 # Local git hooks (scripts/hooks/) are the real gate — CI only sees a leak after
 # it has already been pushed. This workflow is a backstop only.

@@ -1,7 +1,7 @@
 ---
-status: develop
+status: complete
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 impact: med
 effort: med
 risk: med
@@ -13,7 +13,7 @@ related:
 
 # Public Release
 
-Make this repo publishable as a public GitHub example of an AI side project people really use. Clean it in place (pseudonyms, generic infra, runtime values in config), move it to a new public repo with a fresh initial commit, and keep working there in public.
+Made this repo publishable as a public GitHub example of an AI side project people really use. Clean it in place (pseudonyms, generic infra, runtime values in config), move it to a new public repo with a fresh initial commit, and keep working there in public.
 
 ## Why
 
@@ -34,7 +34,7 @@ Make this repo publishable as a public GitHub example of an AI side project peop
 | 2 | Denylist, scanner and scrub in place | Done |
 | 3 | Enable the guard; private ops overlay | Done |
 | 4 | Public-facing content (README, LICENSE, results) | Done |
-| 5 | Cutover to the public repo | Verified private; public flip pending |
+| 5 | Cutover to the public repo | Done (public 2026-12-02) |
 
 ## Decisions (owner, 2026-12-01)
 
@@ -203,7 +203,7 @@ This clone's `origin` URL is the public repo's future URL. So from the rename un
 
   The gitignored files (`.env`, `dev/`, `CLAUDE.local.md`) survive `reset --hard`, and the compose project name stays the same, because it comes from the directory.
 - [x] 5.5 Verify from outside: a fresh clone passes the scan (tree and every commit), and the Action is green. The new repo was created private and verified first, so every step up to here could be undone; CI needed jellyfin-ffmpeg8, the same build the Docker image ships, because the tests shell out to ffmpeg and Ubuntu's stock build writes audio-track titles differently.
-- [ ] 5.6 Make `dpeet/squadcam` public, turn on secret scanning with push protection, then archive `squadcam-archive`.
+- [x] 5.6 Made `dpeet/squadcam` public (2026-12-02), turned on secret scanning with push protection, and archived `squadcam-archive` (still private).
 
 ## Reference
 
