@@ -59,7 +59,7 @@ Made this repo publishable as a public GitHub example of an AI side project peop
 
 ### Phase 1: Runtime Values Into Config
 
-- [ ] 1.0 Push the commits that exist only locally to the private repo (owner's go), and confirm `git status -sb` shows nothing ahead. This happens before any hook exists, because a pre-push hook would block these commits, which contain real names.
+- [x] 1.0 Push the commits that exist only locally to the private repo (owner's go), and confirm `git status -sb` shows nothing ahead. This happens before any hook exists, because a pre-push hook would block these commits, which contain real names.
 - [x] 1.1 Replace `seed.py`'s `_USERS`, `_GAMERTAGS` and each game's `slack_channel` with a `SQUADCAM_ROSTER` setting, JSON in the root `.env`.
   - **Default:** `None`, which means seed only the games and log a WARNING.
   - **Validation before any write:** required fields, unique logins and gamertags, every `_GAMERTAGS` owner present, and no example ids (`UEXAMPLE…`, `@example`). On any error the app fails startup with a clear message, because `seed()` matches users by gamertag and inserts what it doesn't find, `users.login` is unique, and existing rows are never reconciled.
