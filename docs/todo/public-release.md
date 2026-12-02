@@ -34,7 +34,7 @@ Make this repo publishable as a public GitHub example of an AI side project peop
 | 2 | Denylist, scanner and scrub in place | Done |
 | 3 | Enable the guard; private ops overlay | Done |
 | 4 | Public-facing content (README, LICENSE, results) | Done |
-| 5 | Cutover to the public repo | Pending |
+| 5 | Cutover to the public repo | Verified private; public flip pending |
 
 ## Decisions (owner, 2026-12-01)
 
@@ -183,15 +183,15 @@ The hooks switch on after the scrub, because before it every edit to a line that
 
 This clone's `origin` URL is the public repo's future URL. So from the rename until 5.4, any push from this clone could publish the old history, and every step below keeps that window closed.
 
-- [ ] 5.1 Confirm `git status -sb` shows nothing ahead of the private repo. Check `git remote get-url --push --all origin` and any `url.*.insteadOf` rule (none on 2026-12-01).
-- [ ] 5.2 Rename the private repo to `squadcam-archive`. Immediately repoint this clone with `git remote set-url origin git@github.com:dpeet/squadcam-archive.git`, before the public repo exists.
-- [ ] 5.3 Build the public tree from a clean `git status`:
+- [x] 5.1 Confirm `git status -sb` shows nothing ahead of the private repo. Check `git remote get-url --push --all origin` and any `url.*.insteadOf` rule (none on 2026-12-01).
+- [x] 5.2 Rename the private repo to `squadcam-archive`. Immediately repoint this clone with `git remote set-url origin git@github.com:dpeet/squadcam-archive.git`, before the public repo exists.
+- [x] 5.3 Build the public tree from a clean `git status`:
   1. `git archive HEAD` into a fresh directory outside the repo
   2. `git init -b main` and `git config core.hooksPath scripts/hooks`
   3. One initial commit authored as the owner, which runs the hooks
   4. `leak_scan.py` over the commit, plus every check
   5. Create the public `dpeet/squadcam`, set the Action's secret, turn on secret scanning with push protection, and push (the owner's call, because it is an outward action)
-- [ ] 5.4 Switch this clone over:
+- [x] 5.4 Switch this clone over:
   1. Delete every local branch other than `main`, plus any tags and stashes (none on 2026-12-01).
   2. `docker compose down`
   3. `git remote add public …`, `git fetch public`, `git reset --hard public/main`
@@ -202,7 +202,8 @@ This clone's `origin` URL is the public repo's future URL. So from the rename un
   8. `dcub`, then check the running image against HEAD per AGENTS.md "Live system"
 
   The gitignored files (`.env`, `dev/`, `CLAUDE.local.md`) survive `reset --hard`, and the compose project name stays the same, because it comes from the directory.
-- [ ] 5.5 Verify from outside: a fresh clone of the public repo passes the scan, and the Action is green. Then archive `squadcam-archive`.
+- [x] 5.5 Verify from outside: a fresh clone passes the scan (tree and every commit), and the Action is green. The new repo was created private and verified first, so every step up to here could be undone; CI needed jellyfin-ffmpeg8, the same build the Docker image ships, because the tests shell out to ffmpeg and Ubuntu's stock build writes audio-track titles differently.
+- [ ] 5.6 Make `dpeet/squadcam` public, turn on secret scanning with push protection, then archive `squadcam-archive`.
 
 ## Reference
 
