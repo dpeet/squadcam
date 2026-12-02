@@ -17,8 +17,8 @@
 #         scripts/dev-harness.sh --reuse  # skip the backup, reuse the last copy
 #         SQUADCAM_DEV_RESILIO_ROOT=/path/to/scratch-drop scripts/dev-harness.sh   # ingest a seeded scratch drop instead of the empty one
 #         SQUADCAM_DEV_MEDIA_ROOT=/path/to/scratch-media scripts/dev-harness.sh    # write renditions/thumbnails to a scratch dir instead of the live media root
-#         SQUADCAM_DEV_HUD=1 scripts/dev-harness.sh   # HUD timeline on (SQUADCAM_HUD_ENABLED=true) plus detection on the DGX only (SQUADCAM_DETECT_ENABLED=true with the root .env's router URL), so its icon calls run; Gemini and Slack stay blank
-#         SQUADCAM_DEV_AUTO_EDIT=1 scripts/dev-harness.sh   # the auto editor end to end: SQUADCAM_AUTO_EDIT_ENABLED + SQUADCAM_AUTO_EDIT_PROPOSALS + SQUADCAM_HUD_ENABLED + detection (SQUADCAM_DETECT_ENABLED with the root .env's DGX router and ASR URLs), because the junk cut's best_frame_ts gate needs a real verdict; Gemini and Slack stay blank
+#         SQUADCAM_DEV_HUD=1 scripts/dev-harness.sh   # HUD timeline on (SQUADCAM_HUD_ENABLED=true) plus detection on the DGX only (SQUADCAM_DETECT_ENABLED=true with the root .env's router URL), so its icon calls run; Gemini, OpenAI and Slack stay blank
+#         SQUADCAM_DEV_AUTO_EDIT=1 scripts/dev-harness.sh   # the auto editor end to end: SQUADCAM_AUTO_EDIT_ENABLED + SQUADCAM_AUTO_EDIT_PROPOSALS + SQUADCAM_HUD_ENABLED + detection (SQUADCAM_DETECT_ENABLED with the root .env's DGX router and ASR URLs), because the junk cut's best_frame_ts gate needs a real verdict; Gemini, OpenAI and Slack stay blank
 #         SQUADCAM_DEV_AUTO_EDIT=1 SQUADCAM_DEV_SEED_CLIPS="307 309" scripts/dev-harness.sh   # also seed the scratch drop with those prod clips' source captures (copied read-only, renamed ….99.DVR.mp4), so they ingest as new dev clips
 #         tmux attach -t squadcam-dev     # watch logs / Ctrl-b n to switch windows
 #         scripts/dev-harness.sh --stop   # stop the harness: kill the session, free :8001/:5180, remove the scratch dir
