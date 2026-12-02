@@ -107,9 +107,17 @@ jobs:
       - name: Sync dependencies
         run: uv sync --frozen
 
-      # The media, ASR and HUD-source tests shell out to ffmpeg/ffprobe, which the runner image lacks.
-      - name: Install ffmpeg
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      # The media, ASR and HUD-source tests shell out to ffmpeg/ffprobe, which the runner image lacks. Install the
+      # same jellyfin-ffmpeg8 the Dockerfile ships, because the stock Ubuntu ffmpeg writes audio-track titles differently.
+      - name: Install jellyfin-ffmpeg8
+        run: |
+          sudo mkdir -p /etc/apt/keyrings
+          curl -fsSL https://repo.jellyfin.org/jellyfin_team.gpg.key | sudo gpg --dearmor -o /etc/apt/keyrings/jellyfin.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/jellyfin.gpg] https://repo.jellyfin.org/ubuntu $(lsb_release -cs) main" \
+            | sudo tee /etc/apt/sources.list.d/jellyfin.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends jellyfin-ffmpeg8
+          echo /usr/lib/jellyfin-ffmpeg >> "$GITHUB_PATH"
 
       - name: Lint (ruff)
         run: uvx ruff check
