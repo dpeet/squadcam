@@ -278,3 +278,35 @@ def test_a_copy_from_before_the_publish_gate_is_neutralized_without_it(dev_db, t
     with dev_db.connect() as conn:
         statuses = [r[0] for r in conn.exec_driver_sql("SELECT status FROM clips ORDER BY id")]
     assert statuses[:2] == ["FAILED", "FAILED"]
+
+
+@pytest.mark.parametrize("key", [
+    "SQUADCAM_GEMINI_API_KEY", "SQUADCAM_GEMINI_API_KEY_PAID", "SQUADCAM_OPENAI_API_KEY_PAID",
+])
+def test_backend_command_blanks_every_cloud_key_in_every_mode(key):
+    # An empty process var overrides the root .env's live value; the stage switches
+    # only ever re-add the DGX/ASR URLs, so the blank must sit in the unconditional part.
+    text = SCRIPT.read_text()
+    cmd = text[text.index('BACKEND_CMD="'):text.index("uv run backend\"")]
+    assert f" {key}= " in cmd
+
+
+def _dotenv_value(tmp_path, line: str, key: str = "K") -> str:
+    (tmp_path / ".env").write_text(line + "\n")
+    result = _source_and_run('REPO="$2"; dotenv_value "$3"', str(tmp_path), key)
+    assert result.returncode == 0, result.stderr
+    return result.stdout.rstrip("\n")
+
+
+@pytest.mark.parametrize(("line", "want"), [
+    ("K=plain", "plain"),
+    ("K=plain # inline comment", "plain"),
+    ("K='a b c'", "a b c"),
+    ('K="a b"', "a b"),
+    ("K='a # b'", "a # b"),
+    ('K="a # b" # trailing', "a # b"),
+    ("K=", ""),
+    ("OTHER=x", ""),
+])
+def test_dotenv_value_returns_the_full_value(tmp_path, line, want):
+    assert _dotenv_value(tmp_path, line) == want

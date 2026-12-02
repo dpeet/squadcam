@@ -620,7 +620,7 @@ def _db_posted() -> dict[int, str]:
         sys.exit(f"SQUADCAM_DB_PATH does not point to an existing SQLite DB: {resolved}")
     uri = f"{resolved.as_uri()}?mode=ro"
     con = sqlite3.connect(uri, uri=True)
-    return dict(con.execute("select clip_id, max(status) from exports group by clip_id").fetchall())
+    return dict(con.execute("select clip_id, max(status) from exports where target = 'slack' group by clip_id").fetchall())
 
 
 def score() -> None:

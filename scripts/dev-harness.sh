@@ -41,9 +41,19 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Read one key from the repo-root `.env` without sourcing the whole file (which holds
-# live prod credentials). Strips an inline `# comment` and matching outer quotes.
+# live prod credentials). A quoted value is returned whole (spaces and `#` kept, no escape
+# processing); an unquoted one loses its inline ` # comment` and surrounding whitespace.
 dotenv_value() {
-  grep -m1 "^$1=" "$REPO/.env" 2>/dev/null | cut -d= -f2- | awk '{print $1}' | sed -E "s/^(['\"])(.*)\1$/\2/" || true
+  local raw
+  raw="$(grep -m1 "^$1=" "$REPO/.env" 2>/dev/null | cut -d= -f2- || true)"
+  raw="${raw#"${raw%%[![:space:]]*}"}"   # trim leading whitespace
+  if [[ "$raw" =~ ^\'([^\']*)\' ]] || [[ "$raw" =~ ^\"([^\"]*)\" ]]; then
+    printf '%s\n' "${BASH_REMATCH[1]}"
+    return 0
+  fi
+  raw="${raw%% #*}"
+  raw="${raw%"${raw##*[![:space:]]}"}"   # trim trailing whitespace
+  printf '%s\n' "$raw"
 }
 
 _DATA_ROOT="${SQUADCAM_DATA_ROOT:-$(dotenv_value SQUADCAM_DATA_ROOT)}"
@@ -316,7 +326,7 @@ BACKEND_CMD="${CLEANUP}cd '$REPO/backend' && \
   SQUADCAM_DEV_USER='$DEV_USER' \
   SQUADCAM_USE_HARDWARE_ENCODER=false \
   SQUADCAM_SLACK_BOT_TOKEN= SQUADCAM_SLACK_APP_TOKEN= SQUADCAM_SLACK_CHANNEL= SQUADCAM_SLACK_BROS_CHANNEL= \
-  SQUADCAM_SLACK_OWNER_USER_ID= SQUADCAM_GEMINI_API_KEY= SQUADCAM_GEMINI_API_KEY_PAID= \
+  SQUADCAM_SLACK_OWNER_USER_ID= SQUADCAM_GEMINI_API_KEY= SQUADCAM_GEMINI_API_KEY_PAID= SQUADCAM_OPENAI_API_KEY_PAID= \
   $STAGE_ENV \
   uv run backend"
 
