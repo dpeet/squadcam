@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Git pre-commit hook: guards against committing private identifiers, secrets,
+# or unallowlisted binary/media blobs by scanning staged changes via
+# scripts/leak_scan.py.
+# Enable once per clone: git config core.hooksPath scripts/hooks
+# Skipping or redirecting this hook (--no-verify, -n, core.hooksPath) is not
+# allowed (see AGENTS.md).
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+if ! command -v uv >/dev/null 2>&1; then
+  echo "pre-commit: 'uv' not found on PATH; failing closed" >&2
+  exit 2
+fi
+
+extra_args=()
+if [[ -n "${SQUADCAM_LEAK_LISTS_DIR:-}" ]]; then
+  extra_args+=(--lists-dir "$SQUADCAM_LEAK_LISTS_DIR")
+fi
+
+exec uv run --project backend python scripts/leak_scan.py --staged "${extra_args[@]}"

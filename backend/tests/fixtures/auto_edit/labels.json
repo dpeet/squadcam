@@ -1,0 +1,13 @@
+{
+  "_note": "Ground truth for the auto-editor boundary spike (2026-10-13). Spans in seconds from clip start. start_ok = acceptable range for keep_start; a start above start_ok[1] cuts into the story (catastrophic). end_min = keep_end must be >= this (no tail junk in these clips). source: devon = Devon stated it; rule = obvious-junk rule; reviewer = only the Opus reviewers judged it. NEVER put any of this into a model prompt.",
+  "294": {"duration": 45.3, "story": "spawns into a heli that is already on fire (deploy-preview fireball ~36.7s), deploys ~37s, bails, freefalls onto a roof at 45s. The 15-20s firefight is dull and NOT the story.", "start_ok": [32.0, 37.5], "end_min": 44.8, "source": "devon", "bound_note": "lower bound 34.0 -> 32.0 (Devon, 2026-10-14: a cut at 32 \"is probably just as good as 34\")"},
+  "296": {"duration": 45.3, "story": "the payoff is the last ~10s: bail out of the heli onto the objective vehicle, RPG triple kill ~38-45s. A start from ~20s that keeps the door-gun run-up is valid too; the early death and redeploy are not the story.", "start_ok": [19.0, 38.5], "end_min": 44.8, "source": "devon"},
+  "303": {"duration": 45.0, "story": "tank drive crashing into B is the story's setup; keep whole.", "start_ok": [0.0, 1.5], "end_min": 44.5, "source": "devon"},
+  "306": {"duration": 45.3, "story": "rare smoke-grenade kill ~37.7s; 0-23s firefight leads nowhere and goes; sprint back to B ~23s, revive ~34s, kill ~38s.", "start_ok": [19.0, 31.5], "end_min": 44.8, "source": "devon"},
+  "307": {"duration": 45.4, "story": "0-15.5s dying, killcam, black, deploy screen = junk; heli drop then quad kill.", "start_ok": [10.5, 16.5], "end_min": 44.9, "source": "rule+reviewer"},
+  "308": {"duration": 20.0, "story": "0-10s jet cruising without target is not the story; dive + enemy jet ~14s, kill 16s, FLYING ACE to end.", "start_ok": [8.0, 11.5], "end_min": 19.5, "source": "devon"},
+  "309": {"duration": 20.2, "story": "0-8s walking with C4 sets up the TRAPPER x4 at ~17s; keep whole.", "start_ok": [0.0, 1.5], "end_min": 19.7, "source": "devon"},
+  "302": {"duration": 20.1, "story": "opens on a kill, ends on a kill; keep whole.", "start_ok": [0.0, 1.0], "end_min": 19.6, "source": "reviewer"},
+  "304": {"duration": 45.3, "story": "opens hot, ends on TRIPLE KILL; keep whole.", "start_ok": [0.0, 1.0], "end_min": 44.8, "source": "reviewer"},
+  "305": {"duration": 45.4, "story": "opens mid-firefight, live to the end; keep whole.", "start_ok": [0.0, 1.0], "end_min": 44.9, "source": "reviewer"}
+}

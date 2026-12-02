@@ -1,0 +1,84 @@
+// DESIGN.md tokens as CSS custom properties (--sc-*). Values copied verbatim from
+// the DESIGN.md frontmatter — do not hand-invent colors. Dark-committed (§ Colors).
+// Canonical machine export (category-prefixed naming) lives at
+// docs/design/tokens.generated.css — regenerate with:
+//   npx @google/design.md export DESIGN.md --format css-vars --prefix sc
+// This file keeps the frontend's collision-free naming (--sc-sm spacing vs --sc-r-sm radius).
+:root {
+  // Gold — primary accent
+  --sc-primary: #EBB425;
+  --sc-primary-bright: #FDCB5A;
+  --sc-primary-strong: #D09D10;
+  --sc-primary-deep: #AC820B;
+  --sc-primary-hairline: #846306;
+  --sc-primary-pale: #F5EAD4;
+
+  // Teal — the single Tron accent
+  --sc-secondary: #21AFD3;
+  --sc-secondary-bright: #40D0F9;
+  --sc-secondary-strong: #1B94B4;
+  --sc-secondary-deep: #1E748C;
+
+  // Surfaces — navy near-black
+  --sc-surface: #000A1C;
+  --sc-surface-void: #000411;
+  --sc-surface-container: #021229;
+  --sc-surface-container-high: #061C37;
+  --sc-surface-container-highest: #0E2642;
+  --sc-outline: #1D3450;
+  --sc-outline-strong: #354E6F;
+
+  // Text — cool near-white (on-surface-muted is the minimum readable; faint/disabled are not text)
+  --sc-on-surface: #F1F4F6;
+  --sc-on-surface-secondary: #B3BFCC;
+  --sc-on-surface-muted: #8194A9;
+  --sc-on-surface-faint: #5E6A78;
+  --sc-on-surface-disabled: #4A545D;
+
+  // Semantic status — base / bright (text on dark) / surface (badge bg). Text on a base
+  // fill is always --sc-surface-void, never white (§ Colors).
+  --sc-success: #32BB60;
+  --sc-success-bright: #3CD870;
+  --sc-success-surface: #1A3520;
+  --sc-error: #F76C64;
+  --sc-error-bright: #F99A90;
+  --sc-error-surface: #4C1C19;
+  --sc-warning: #DD872B;
+  --sc-warning-bright: #F8A04A;
+  --sc-warning-surface: #3D2917;
+  --sc-info: #32AED1;
+  --sc-info-bright: #3BCAF1;
+  --sc-info-surface: #1A323A;
+
+  // Type families (self-hosted via @fontsource in main.tsx; system fallbacks follow; § Typography)
+  --sc-font-display: "Chakra Petch", system-ui, sans-serif;
+  --sc-font-body: "Inter", system-ui, sans-serif;
+  --sc-font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  // Spacing (4px scale)
+  --sc-xxs: 4px;
+  --sc-xs: 8px;
+  --sc-sm: 12px;
+  --sc-md: 16px;
+  --sc-lg: 24px;
+  --sc-xl: 32px;
+  --sc-xxl: 48px;
+  --sc-xxxl: 64px;
+  --sc-target: 44px; // minimum interactive target (WCAG 2.5.8)
+
+  // Radius (keep rectangles <= md; hex/chamfer geometry is clip-path, not radius)
+  --sc-r-none: 0px;
+  --sc-r-sm: 4px;
+  --sc-r-md: 6px;
+  --sc-r-full: 9999px;
+
+  // Elevation — depth is built from surface-lightness steps; shadows are navy-black,
+  // never neutral. Glow is a signal, spent only in the sanctioned places (§ Elevation & Depth).
+  --sc-shadow-card: 0 4px 16px rgba(0, 4, 17, 0.5);
+  --sc-shadow-overlay: 0 8px 32px rgba(0, 4, 17, 0.6);
+  --sc-glow-gold: 0 0 16px rgba(235, 180, 37, 0.35);
+  --sc-glow-teal: 0 0 16px rgba(33, 175, 211, 0.4);
+
+  --sc-content-max: 1440px;
+  --sc-player-max: 960px;
+}

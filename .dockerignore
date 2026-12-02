@@ -1,0 +1,21 @@
+# Keep the build context small — docs/reference carries 100MB+ of sample clips.
+.git/
+docs/
+**/node_modules/
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+**/dev/
+**/*.db
+frontend/dist/
+*.tsbuildinfo
+# Secrets never belong in the build context — .env is injected at runtime via
+# compose env_file, not COPYd. (.env.example goes too; also not a build input.)
+.env*
+# Local caches / logs / runtime media — none are build inputs; keep the context
+# lean and reproducible regardless of what's sitting in the working tree.
+.ruff_cache/
+**/*.log
+app_data/
+media/
+drop/

@@ -1,0 +1,52 @@
+# Squadcam import/analysis pipeline, for the HUD timeline + auto editor explainer.
+# Published as https://claude.ai/artifact/FFwEikBtBpr2v1tUQu9pUv (hud-auto-editor.html in this folder).
+# Render both themes (0 light, 200 dark): d2 --layout=elk --theme=0 --pad=12 hud-auto-editor-pipeline.d2 light.svg, then base64 each SVG into the page's two <img class="d2-light|d2-dark"> data URIs.
+direction: down
+style.fill: transparent
+
+classes: {
+  stage: {style.border-radius: 6}
+  new: {style.border-radius: 6; style.stroke-width: 3; style.bold: true}
+  gate: {shape: diamond}
+  ext: {shape: cloud}
+  people: {shape: person}
+}
+
+drop: Player's PC\nNVIDIA save {class: people}
+
+hidden: Analysis (hidden) {
+  style.stroke-dash: 4
+  label.near: top-left
+  process: Process\n720p rendition {class: stage}
+  coop: Co-op link\nsame moment,\nother players {class: stage}
+  hud: HUD reader\nOCR the HUD into\ntimed events {class: new}
+  detect: Detect\nscore + best frame\n(HUD events as facts) {class: stage}
+  hold: Retry in 5 min {class: stage; style.stroke-dash: 3}
+  edit: Auto editor\ncut junk off the ends\nor propose a story cut {class: new}
+
+  process -> coop -> hud -> detect
+  detect -> hold: degraded {style.stroke-dash: 3}
+  hold -> detect: once {style.stroke-dash: 3}
+  detect -> edit
+}
+
+dgx: DGX vision\n(local GPU) {class: ext}
+gemini: Gemini\n(cloud fallback) {class: ext}
+
+publish: Publish {class: gate}
+
+feed: Web feed\n+ co-op player {class: stage}
+dm: Owner's Slack DM\nverdict + edit buttons {class: stage}
+channel: "Game channel\nor the shared channel" {class: stage}
+copy: "edited copy\n(original untouched)" {shape: stored_data}
+
+drop -> hidden.process: Resilio sync
+hidden.hud -> dgx: weapon icons {style.stroke-dash: 3}
+hidden.detect -> dgx: frames + audio
+dgx -> gemini: if unavailable {style.stroke-dash: 3}
+hidden.edit -> copy: junk cut
+hidden.edit -> publish
+publish -> feed
+publish -> dm
+dm -> copy: Trim / Undo {style.stroke-dash: 3}
+dm -> channel: Post / Send

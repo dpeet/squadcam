@@ -1,0 +1,140 @@
+# CI backstop for public-release leak scanning plus backend/frontend checks.
+#
+# Local git hooks (scripts/hooks/) are the real gate — CI only sees a leak after
+# it has already been pushed. This workflow is a backstop only.
+#
+# Required repository secret: LEAK_SCAN_LISTS
+#   A JSON object with three keys, each a newline-joined string of terms:
+#     {
+#       "deny-substr": "term1\nterm2\n",
+#       "deny-words":  "word1\nword2\n",
+#       "tags":        "tag1\ntag2\n"
+#     }
+#   Generate and upload (credential-free):
+#     uv run --project backend python scripts/build_denylist.py --ci-json /tmp/leak-scan-lists.json
+#     gh secret set LEAK_SCAN_LISTS < /tmp/leak-scan-lists.json
+#     rm -f /tmp/leak-scan-lists.json
+#
+# IMPORTANT: LEAK_SCAN_LISTS must NEVER contain credential values (tokens, API
+# keys, passwords). A PR modifying a workflow could otherwise risk exposing
+# secrets, and GitHub push protection already guards credential formats. Keep
+# credential values only in the local out-of-repo denylist built by
+# scripts/build_denylist.py.
+
+name: Leak Scan & Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  leak-scan:
+    name: Leak scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up uv and Python 3.14
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+
+      - name: Run leak_scan.py over tree
+        env:
+          LEAK_SCAN_LISTS: ${{ secrets.LEAK_SCAN_LISTS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${LEAK_SCAN_LISTS}" ]]; then
+            echo "error: LEAK_SCAN_LISTS secret is empty (fork pull requests do not receive repository secrets; failing closed)." >&2
+            exit 1
+          fi
+
+          lists_dir="$(mktemp -d)"
+          trap 'rm -rf "$lists_dir"' EXIT
+          chmod 700 "$lists_dir"
+
+          python3 - "$lists_dir" <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          lists_dir = Path(sys.argv[1])
+          try:
+              data = json.loads(os.environ["LEAK_SCAN_LISTS"])
+          except json.JSONDecodeError as exc:
+              print(f"error: LEAK_SCAN_LISTS is not valid JSON ({exc.msg})", file=sys.stderr)
+              sys.exit(1)
+
+          if not isinstance(data, dict):
+              print("error: LEAK_SCAN_LISTS must be a JSON object", file=sys.stderr)
+              sys.exit(1)
+
+          for key in ("deny-substr", "deny-words", "tags"):
+              val = data.get(key)
+              if not isinstance(val, str) or not val.strip():
+                  print(
+                      f"error: LEAK_SCAN_LISTS must include non-empty string key '{key}'",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              (lists_dir / f"{key}.txt").write_text(val.rstrip("\n") + "\n", encoding="utf-8")
+          PY
+
+          uv run --project backend python scripts/leak_scan.py --tree --ci --lists-dir "$lists_dir"
+
+  backend:
+    name: Backend checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.14
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+
+      - name: Sync dependencies
+        run: uv sync --frozen
+
+      - name: Lint (ruff)
+        run: uvx ruff check
+
+      - name: Type check (ty)
+        run: uvx ty check
+
+      - name: Unit tests (pytest)
+        run: uv run --frozen pytest -q
+
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check and build
+        run: npm run build

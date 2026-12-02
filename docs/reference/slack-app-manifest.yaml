@@ -1,0 +1,85 @@
+# Squadcam — mirror of the live clan Slack bot manifest (display names genericized for the public repo).
+#
+# api.slack.com/apps -> <clan bot app> -> App Manifest (YAML tab). Edit there, then mirror here.
+# Adding or removing an unfurl domain needs Install App -> Reinstall to Workspace;
+# saving alone does not deliver link_shared.
+#
+# Socket Mode: events and button clicks arrive over the websocket (app-level token with
+# connections:write, created under Basic Information), so no public request URL is needed.
+# The live manifest still has interactivity.request_url pointing at a retired Node-RED;
+# Socket Mode ignores it, so it is omitted here and can be deleted there.
+#
+# app_home_opened (Home tab), link_shared (Work Object unfurl) and
+# entity_details_requested (side panel) are handled in export_slack.build_app.
+
+display_information:
+  name: Squadcam Bot
+features:
+  app_home:
+    home_tab_enabled: true
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+  bot_user:
+    display_name: Squadcam Bot
+    always_online: true
+  unfurl_domains:
+    - killfeed.example.com
+    - squadcam.example.com
+  rich_previews:
+    is_active: true
+    entity_types:
+      - slack#/entities/content_item
+    domain_allowlist:
+      - killfeed.example.com
+      - squadcam.example.com
+    # because the embed iframe is otherwise origin "null", and the clip page's /api fetches would fail CORS
+    allow_same_origin: true
+oauth_config:
+  scopes:
+    bot:
+      - groups:history
+      - channels:read
+      - chat:write
+      - emoji:read
+      - files:read
+      - files:write
+      - im:history
+      - im:read
+      - im:write
+      - links.embed:write
+      - links:read
+      - links:write
+      - reactions:read
+      - reactions:write
+      - users:read
+      - groups:read
+      - groups:write
+      - channels:history
+      - chat:write.customize
+      - chat:write.public
+      - im:write.topic
+      - search:read.files
+      - remote_files:read
+      - remote_files:share
+      - remote_files:write
+      - search:read.im
+      - search:read.private
+      - search:read.public
+      - search:read.mpim
+      - search:read.users
+    bot_optional:
+      - users:read
+  pkce_enabled: false
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_home_opened
+      - entity_details_requested
+      - link_shared
+  interactivity:
+    is_enabled: true
+  org_deploy_enabled: false
+  socket_mode_enabled: true
+  is_mcp_enabled: false
+  token_rotation_enabled: false
+  app_level_token_rotation_enabled: false

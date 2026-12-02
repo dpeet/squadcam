@@ -1,0 +1,12 @@
+{
+  "artboards": [
+    { "file": "App.dc.html",        "title": "Squadcam — app", "x": 0,   "y": 0,    "w": 1440, "h": 1200, "expand": "fill" },
+    { "file": "MobileFeed.dc.html",  "title": "Mobile · Feed",   "x": 0,   "y": 1360, "w": 390,  "h": 1180 },
+    { "file": "MobileDetail.dc.html","title": "Mobile · Detail", "x": 520, "y": 1360, "w": 390,  "h": 820 }
+  ],
+  "annotations": [
+    { "id": "note-app", "x": 0, "y": -170, "w": 640, "text": "SQUADCAM — click-through prototype.\nNav Feed ↔ Pipeline in the top bar. Click any clip card to open the review MODAL (edit title/tags/capture-time, trim, Post to Slack); the co-op stacked card opens the DETAIL page with the same-fight rail. In the modal, “3 clips from this fight — view all” → detail; X or the backdrop closes. In PIPELINE: Review opens the modal, Post moves Ready→Posted, Retry re-queues a failure. Real Steam cover art rides the Game chips and the By-game section headers." },
+    { "id": "note-mobile", "x": 0, "y": 1240, "w": 640, "text": "MOBILE — the same system, responsive: one-column feed with a filter Sheet (tap Filter), and the co-op rail as the one sanctioned horizontal scroller. Kept as their own frames." }
+  ],
+  "launch": { "view": "focused", "file": "App.dc.html" }
+}

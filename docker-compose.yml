@@ -1,0 +1,86 @@
+# LIVE deploy as of 2026-08-22 (A1 cutover): this replaced the native tmux
+# `uv run backend` server on :8000 and is verified through `docker compose up`
+# (feed/clip/rendition all serve, Slack listener connected, 134 clips read via
+# the identity binds). Retargeted 2026-08-22 to prod binds.
+# Uses the single root-level `.env` (this file's dir) — copy from .env.example;
+# `env_file` is `required: false`, so compose fails unless `SQUADCAM_DATA_ROOT`
+# and `SQUADCAM_RENDER_GID` come from `.env` or the shell (without `.env`, Slack/keys are unset).
+# QSV hardware encode (SQUADCAM_USE_HARDWARE_ENCODER) works in-container: the
+# Dockerfile's jellyfin-ffmpeg8 bundles its own iHD VAAPI driver + oneVPL runtime
+# (the separate Debian driver/runtime packages were dropped 2026-09-09), and the
+# `devices` + `group_add` below pass the GPU. First verified 2026-08-22 (then on
+# stock ffmpeg + Debian packages) with `vainfo` (iHD, H.264/HEVC/AV1 encode
+# entrypoints) and a live h264_qsv encode; re-verified on jellyfin-ffmpeg with its
+# bundled `vainfo` and a live h264_qsv encode (see the Dockerfile comment).
+services:
+  squadcam:
+    build: .
+    container_name: squadcam
+    # Caddy (outside this repo) terminates HTTPS + the tailnet URL and proxies
+    # to this port, so bind to loopback only — never expose 8000 directly.
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      # The single repo-root env file (this file's directory) — copy from
+      # .env.example. Native dev (`uv run backend`) reads the SAME file: config.py
+      # anchors env_file to the repo root regardless of cwd (env-unification,
+      # 2026-09-08). `required: false` allows running with shell env only, but
+      # compose fails unless `SQUADCAM_DATA_ROOT` and `SQUADCAM_RENDER_GID` come
+      # from `.env` or the shell; the three paths below derive from `SQUADCAM_DATA_ROOT`.
+      - path: .env
+        required: false
+    environment:
+      # Identity layout (2026-08-22, redesign per peer review): container paths
+      # equal host paths, because the DB already stores host-absolute paths for
+      # existing clips (originals under .../atlas/..., renditions/thumbnails
+      # under .../app_data/media/...) — remapping to /data + /drop would 404
+      # every pre-existing row. Identity layout was chosen over migrating those
+      # stored paths. These three derive from SQUADCAM_DATA_ROOT (required via :?),
+      # so they're fixed to the container's identity layout for the compose deploy.
+      # KEPT as the safety fallback (env-unification, 2026-09-08): pinning them
+      # here with :? (plus bind.create_host_path: false below) means an
+      # incomplete/partial root .env can't silently fall back to the relative
+      # defaults (squadcam.db/media/drop) in the ephemeral /app layer or create an
+      # empty directory and scan the populated drop against an empty DB — a full
+      # re-ingest storm.
+      SQUADCAM_DB_PATH: ${SQUADCAM_DATA_ROOT:?set SQUADCAM_DATA_ROOT in .env to the host data root stored in the DB}/app_data/killfeed.db
+      SQUADCAM_MEDIA_ROOT: ${SQUADCAM_DATA_ROOT:?set SQUADCAM_DATA_ROOT in .env to the host data root stored in the DB}/app_data/media
+      SQUADCAM_RESILIO_ROOT: ${SQUADCAM_DATA_ROOT:?set SQUADCAM_DATA_ROOT in .env to the host data root stored in the DB}
+    volumes:
+      # Identity bind so DB-stored absolute paths stay valid in-container (see
+      # `environment:` comment above). Read-WRITE across the whole tree, drop
+      # included: DELETE /api/clips/{id} unlinks a clip's source capture out of
+      # the Resilio drop (a row-only delete re-ingests within SQUADCAM_SCAN_INTERVAL),
+      # and Resilio syncs that deletion back to the capture PC by design. The app
+      # is the only writer here; the endpoint's own containment check (the path
+      # must resolve under SQUADCAM_RESILIO_ROOT/<clip owner's resilio_folder>, and a
+      # symlinked source is refused) is what the old `:ro` used to be. One
+      # mount now — the nested read-write app_data bind existed only to punch
+      # through that `:ro`.
+      # Required via :? with identical source/target and bind.create_host_path: false
+      # so an unset or mistyped SQUADCAM_DATA_ROOT fails loudly instead of creating
+      # an empty directory (compose never falls back to a dev-fixture default).
+      - type: bind
+        source: "${SQUADCAM_DATA_ROOT:?set SQUADCAM_DATA_ROOT in .env to the host data root stored in the DB}"
+        target: "${SQUADCAM_DATA_ROOT:?set SQUADCAM_DATA_ROOT in .env to the host data root stored in the DB}"
+        bind:
+          create_host_path: false
+    # Intel QSV passthrough (UHD 730). The image's jellyfin-ffmpeg bundles the iHD
+    # driver + oneVPL runtime; these expose the GPU to it. group_add is the HOST
+    # 'render' gid (getent group render -> set SQUADCAM_RENDER_GID in .env) that
+    # owns /dev/dri/renderD128 — host-specific, like the identity binds above.
+    # Without both, encode falls back to libx264.
+    devices:
+      - "/dev/dri:/dev/dri"
+    group_add:
+      - "${SQUADCAM_RENDER_GID:?set SQUADCAM_RENDER_GID in .env to the host render group id}"
+    labels:
+      - com.centurylinklabs.watchtower.enable=false
+    # The default json-file log is deleted with the container on every `dcub`;
+    # journald keeps lines across recreates (`docker logs` reads the current
+    # container; past containers' logs are under `CONTAINER_NAME=killfeed` and newer ones under `CONTAINER_NAME=squadcam`).
+    logging:
+      driver: journald
+      options:
+        tag: squadcam
+    restart: unless-stopped

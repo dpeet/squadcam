@@ -1,0 +1,8 @@
+<!-- The topbar's LogoMark (src/icons.tsx) as the tab icon. Colors are tokens.scss's
+     sc-primary and sc-primary-strong inlined, because a favicon can't read CSS variables;
+     strokes are thicker than the 22 px mark's so the hexes stay visible at 16 px.
+     Never write a double hyphen in this comment: XML forbids it, and the icon stops parsing. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 24" fill="none">
+  <path d="M11 1.5 20 6.75v10.5L11 22.5 2 17.25V6.75z" stroke="#EBB425" stroke-width="2.2"/>
+  <path d="M11 6 15.5 8.6v5.2L11 16.4 6.5 13.8V8.6z" stroke="#D09D10" stroke-width="1.8"/>
+</svg>

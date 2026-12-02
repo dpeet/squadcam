@@ -1,0 +1,578 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --sc-primary:#EBB425; --sc-primary-bright:#FDCB5A; --sc-primary-strong:#D09D10; --sc-primary-deep:#AC820B; --sc-primary-hairline:#846306;
+      --sc-secondary:#21AFD3; --sc-secondary-bright:#40D0F9; --sc-secondary-strong:#1B94B4; --sc-secondary-deep:#1E748C;
+      --sc-surface:#000A1C; --sc-surface-void:#000411; --sc-surface-container:#021229; --sc-surface-high:#061C37; --sc-surface-highest:#0E2642;
+      --sc-outline:#1D3450; --sc-outline-strong:#354E6F;
+      --sc-on:#F1F4F6; --sc-on-2:#B3BFCC; --sc-on-muted:#8194A9; --sc-on-faint:#5E6A78;
+      --sc-success:#32BB60; --sc-success-surface:#1A3520; --sc-success-bright:#3CD870;
+      --sc-error:#F76C64; --sc-error-surface:#4C1C19; --sc-error-bright:#F99A90;
+      --sc-warning:#DD872B; --sc-warning-surface:#3D2917; --sc-warning-bright:#F8A04A;
+      --sc-info:#32AED1; --sc-info-surface:#1A323A; --sc-info-bright:#3BCAF1;
+      --sc-shadow-card:0 4px 16px rgba(0,4,17,.5); --sc-shadow-overlay:0 8px 32px rgba(0,4,17,.6);
+      --sc-glow-gold:0 0 16px rgba(235,180,37,.35); --sc-glow-teal:0 0 16px rgba(33,175,211,.40);
+      --sc-hex:polygon(25% 6.7%,75% 6.7%,100% 50%,75% 93.3%,25% 93.3%,0 50%);
+      --sc-cut:polygon(11px 0,calc(100% - 11px) 0,100% 11px,100% calc(100% - 11px),calc(100% - 11px) 100%,11px 100%,0 calc(100% - 11px),0 11px);
+      --disp:'Chakra Petch',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;background:var(--sc-surface);color:var(--sc-on);font-family:var(--body);-webkit-font-smoothing:antialiased;min-height:100%;}
+    a{color:var(--sc-primary-bright);text-decoration:none;} a:hover{color:var(--sc-primary);}
+    button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;}
+    input,textarea{font-family:inherit;}
+    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.6;}}
+    @keyframes spin{to{transform:rotate(360deg);}}
+
+    .topbar{height:64px;position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:18px;padding:0 48px;background:var(--sc-surface-container);border-bottom:1px solid var(--sc-outline);}
+    .brand{display:flex;align-items:center;gap:10px;}
+    .wordmark{font-family:var(--disp);font-weight:700;font-size:1.25rem;letter-spacing:.08em;text-transform:uppercase;}
+    .nav{display:flex;align-items:center;gap:6px;margin-left:6px;}
+    .nav-item{font-weight:600;font-size:.875rem;color:var(--sc-on-2);padding:8px 12px;border-radius:4px;}
+    .nav-item:hover{color:var(--sc-on);} .nav-on{color:var(--sc-primary-bright);}
+    .search{flex:1;max-width:460px;margin:0 auto;position:relative;display:flex;align-items:center;}
+    .search svg{position:absolute;left:12px;color:var(--sc-on-muted);pointer-events:none;}
+    .search input{width:100%;height:40px;background:var(--sc-surface-high);border:1px solid var(--sc-outline);border-radius:4px;color:var(--sc-on);font-size:.9rem;padding:0 14px 0 38px;}
+    .search input::placeholder{color:var(--sc-on-faint);} .search input:focus{outline:none;border-color:var(--sc-secondary);}
+    .tr{margin-left:auto;display:flex;align-items:center;gap:16px;}
+    .avatar{background:var(--sc-primary-strong);clip-path:var(--sc-hex);display:grid;place-items:center;flex:0 0 auto;}
+    .avatar .face{clip-path:var(--sc-hex);background:var(--sc-surface-high);color:var(--sc-primary-bright);display:grid;place-items:center;font-family:var(--body);font-weight:700;line-height:1;}
+    .a40{width:40px;height:40px;} .a40 .face{width:36px;height:36px;font-size:.72rem;}
+    .a32{width:32px;height:32px;} .a32 .face{width:29px;height:29px;font-size:.64rem;}
+    .a28{width:28px;height:28px;} .a28 .face{width:25px;height:25px;font-size:.6rem;}
+    .a24{width:24px;height:24px;} .a24 .face{width:21px;height:21px;font-size:.56rem;}
+
+    .content{max-width:1440px;margin:0 auto;padding:32px 48px 56px;}
+    .page-title{font-family:var(--disp);font-weight:600;font-size:2.25rem;line-height:1.15;letter-spacing:.03em;text-transform:uppercase;margin:0;}
+    .subhead{color:var(--sc-on-muted);font-size:1rem;margin:6px 0 0;} .subhead b{color:var(--sc-on-2);font-weight:500;}
+    .feed-head{margin-bottom:24px;}
+
+    .filter-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:24px;}
+    .fg-label{font-family:var(--disp);font-weight:600;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sc-on-muted);margin-right:2px;}
+    .fdiv{width:1px;height:20px;background:var(--sc-outline);margin:0 4px;}
+    .chip{height:32px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;border-radius:9999px;background:var(--sc-surface-high);color:var(--sc-on-2);font-size:.875rem;border:1px solid var(--sc-outline);transition:all .12s cubic-bezier(.65,0,.35,1);}
+    .chip:hover{border-color:var(--sc-outline-strong);color:var(--sc-on);} .chip-on{border-color:var(--sc-primary);color:var(--sc-primary-bright);}
+    .chip-cover{width:22px;height:13px;border-radius:2px;flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4);}
+    .clear{height:32px;padding:0 12px;color:var(--sc-on-2);font-weight:600;font-size:.875rem;border-radius:4px;} .clear:hover{color:var(--sc-primary-bright);}
+    .cov-bf6{background:center/cover no-repeat url(./cover-bf6.jpg);} .cov-sot{background:center/cover no-repeat url(./cover-sot.jpg);}
+    .cov-halo{background:center/cover no-repeat url(./cover-halo.jpg);} .cov-got{background:center/cover no-repeat url(./cover-got.jpg);}
+    .group-toggle{margin-left:auto;display:flex;background:var(--sc-surface-high);border:1px solid var(--sc-outline);border-radius:9999px;padding:2px;}
+    .group-toggle button{height:28px;padding:0 14px;border-radius:9999px;font-size:.8rem;font-weight:600;color:var(--sc-on-muted);}
+    .group-toggle button.on{background:var(--sc-surface-highest);color:var(--sc-primary-bright);}
+    .tag-select{position:relative;}
+    .tag-trigger{height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border-radius:9999px;background:var(--sc-surface-high);border:1px solid var(--sc-outline);color:var(--sc-on-2);font-size:.875rem;}
+    .tag-trigger:hover{border-color:var(--sc-outline-strong);color:var(--sc-on);} .tag-trigger.has{border-color:var(--sc-primary);color:var(--sc-primary-bright);}
+    .tag-trigger .n{font-family:var(--mono);font-size:.72rem;color:var(--sc-primary);}
+    .tag-trigger .chev{transition:transform .2s;} .tag-trigger.open .chev{transform:rotate(180deg);}
+    .tag-panel{position:absolute;top:calc(100% + 8px);left:0;z-index:40;min-width:220px;background:var(--sc-surface-highest);border:1px solid var(--sc-outline-strong);border-radius:6px;padding:6px;box-shadow:var(--sc-shadow-overlay);display:flex;flex-direction:column;gap:2px;}
+    .tag-opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:4px;color:var(--sc-on-2);font-size:.875rem;text-align:left;width:100%;}
+    .tag-opt:hover{background:var(--sc-surface-high);color:var(--sc-on);}
+    .tag-check{width:16px;height:16px;border-radius:3px;border:1px solid var(--sc-outline-strong);display:grid;place-items:center;flex:0 0 auto;color:var(--sc-surface-void);}
+    .tag-opt-on .tag-check{background:var(--sc-primary);border-color:var(--sc-primary);} .tag-opt-on{color:var(--sc-primary-bright);}
+
+    .section-head{display:flex;align-items:center;gap:16px;margin-bottom:16px;}
+    .grid + .section-head{margin-top:32px;}
+    .cover-banner{width:210px;height:96px;border-radius:6px;border:1px solid var(--sc-outline-strong);flex:0 0 auto;}
+    .section-info{display:flex;flex-direction:column;gap:3px;}
+    .section-name{font-family:var(--disp);font-weight:600;font-size:1.25rem;letter-spacing:.02em;text-transform:uppercase;margin:0;}
+    .section-count{font-family:var(--mono);font-size:.8rem;color:var(--sc-on-muted);}
+
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;}
+    .card-wrap{position:relative;}
+    .deck{position:absolute;inset:0;background:var(--sc-surface-high);border:1px solid var(--sc-outline);clip-path:var(--sc-cut);}
+    .deck-a{transform:translate(7px,-7px);} .deck-b{transform:translate(14px,-14px);opacity:.55;}
+    /* clip-path clips box-shadow, so hover depth + glow use filter:drop-shadow (follows the cut shape) */
+    .card{position:relative;z-index:1;background:var(--sc-surface-container);overflow:hidden;cursor:pointer;clip-path:var(--sc-cut);transition:transform .2s cubic-bezier(.16,1,.3,1),background .2s,filter .2s;}
+    .card-wrap:hover .card{transform:translateY(-2px);background:var(--sc-surface-high);filter:drop-shadow(0 4px 8px rgba(0,4,17,.5)) drop-shadow(0 0 5px rgba(253,203,90,.95)) drop-shadow(0 0 16px rgba(235,180,37,.75)) drop-shadow(0 0 34px rgba(235,180,37,.5));}
+    .card-wrap.is-coop:hover .card{filter:drop-shadow(0 4px 8px rgba(0,4,17,.5)) drop-shadow(0 0 5px rgba(64,208,249,1)) drop-shadow(0 0 18px rgba(64,208,249,.8)) drop-shadow(0 0 40px rgba(33,175,211,.6));}
+    .card-new .card{box-shadow:inset 0 2px 0 0 var(--sc-secondary-bright),0 0 14px rgba(64,208,249,.28);}
+
+    .thumb{position:relative;aspect-ratio:16/9;background:var(--sc-surface-void);overflow:hidden;}
+    .tl{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;}
+    .game-chip{font-family:var(--disp);font-weight:600;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--sc-on-2);background:rgba(0,4,17,.72);padding:3px 8px;border-radius:9999px;border:1px solid var(--sc-primary-hairline);}
+    .coop-badge{font-family:var(--disp);font-weight:600;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sc-secondary-bright);background:var(--sc-surface-void);padding:3px 9px;border-radius:9999px;box-shadow:var(--sc-glow-teal);}
+    .dur{position:absolute;bottom:8px;right:8px;font-family:var(--mono);font-size:.75rem;color:var(--sc-on);background:var(--sc-surface-void);padding:2px 6px;border-radius:9999px;}
+    .play{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .2s,transform .2s;}
+    .card-wrap:hover .play{opacity:1;transform:scale(1.06);}
+    .play span{width:48px;height:48px;border-radius:9999px;background:rgba(0,4,17,.55);display:grid;place-items:center;border:1px solid var(--sc-outline-strong);}
+    .foot{padding:12px;}
+    .card-title{font-weight:600;font-size:1.05rem;line-height:1.3;margin:0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .card-meta{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+    .meta-t{font-size:.875rem;color:var(--sc-on-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .tags-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
+    .tag-pill{font-size:.72rem;color:var(--sc-on-2);background:var(--sc-surface-high);border:1px solid var(--sc-outline);border-radius:9999px;padding:2px 9px;}
+    .card-time{font-family:var(--mono);font-size:.75rem;color:var(--sc-on-muted);}
+    .empty{padding:64px 0;text-align:center;} .empty p{color:var(--sc-on-2);font-size:1.125rem;margin:0 0 16px;}
+
+    .vframe{position:relative;aspect-ratio:16/9;background:var(--sc-surface-void);overflow:hidden;border-radius:6px;}
+    .vchip{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:6px;font-family:var(--disp);font-weight:600;font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--sc-secondary-bright);background:var(--sc-surface-void);padding:5px 11px;border-radius:9999px;box-shadow:var(--sc-glow-teal);}
+    .vbig{position:absolute;inset:0;display:grid;place-items:center;}
+    .vbig span{width:72px;height:72px;border-radius:9999px;background:rgba(0,4,17,.55);border:1px solid var(--sc-outline-strong);display:grid;place-items:center;transition:transform .2s;}
+    .vbig:hover span{transform:scale(1.06);}
+    .vctrls{position:absolute;left:0;right:0;bottom:0;padding:13px 15px 11px;display:flex;align-items:center;gap:12px;background:linear-gradient(to top,rgba(0,4,17,.9),rgba(0,4,17,0));}
+    .vicon{width:40px;height:40px;display:grid;place-items:center;color:var(--sc-on-2);border-radius:4px;} .vicon:hover{color:var(--sc-on);}
+    .vtime{font-family:var(--mono);font-size:.82rem;color:var(--sc-on);white-space:nowrap;font-feature-settings:'tnum' 1;}
+    .vscrub{position:relative;flex:1;height:16px;display:flex;align-items:center;cursor:pointer;}
+    .vtrack{position:absolute;left:0;right:0;height:4px;border-radius:9999px;background:var(--sc-outline);}
+    .vprog{position:absolute;left:0;height:4px;border-radius:9999px;background:var(--sc-primary);}
+    .vknob{position:absolute;width:13px;height:13px;transform:translateX(-50%);background:var(--sc-primary);clip-path:var(--sc-hex);box-shadow:var(--sc-glow-gold);}
+
+    /* clip view — modal overlay OR full page (public link) */
+    .clipview.as-modal{position:fixed;inset:0;z-index:60;background:rgba(0,4,17,.74);display:grid;place-items:start center;padding:28px;overflow:auto;}
+    .clipview.as-modal .clipview-inner{width:100%;max-width:1180px;background:var(--sc-surface-container);border:1px solid var(--sc-outline);border-radius:8px;padding:24px;box-shadow:var(--sc-shadow-overlay);}
+    .clipview.as-page{max-width:1440px;margin:0 auto;padding:24px 48px 56px;}
+    .cv-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;min-height:36px;}
+    .cv-label{font-family:var(--disp);font-weight:600;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sc-on-muted);}
+    .cv-actions{display:flex;align-items:center;gap:8px;}
+    .cv-expand{display:inline-flex;align-items:center;gap:6px;color:var(--sc-on-2);font-weight:600;font-size:.82rem;padding:7px 11px;border-radius:4px;border:1px solid var(--sc-outline-strong);}
+    .cv-expand:hover{color:var(--sc-on);border-color:var(--sc-on-muted);}
+    .backbtn{display:inline-flex;align-items:center;gap:6px;color:var(--sc-on-2);font-weight:600;font-size:.9rem;padding:8px 12px 8px 0;border-radius:4px;} .backbtn:hover{color:var(--sc-primary-bright);}
+    .close{width:32px;height:32px;display:grid;place-items:center;color:var(--sc-on-muted);border-radius:4px;} .close:hover{color:var(--sc-on);background:var(--sc-surface-high);}
+    .detail-grid{display:grid;grid-template-columns:minmax(0,960px) minmax(280px,1fr);gap:24px;align-items:start;}
+    .detail-grid.no-rail{grid-template-columns:minmax(0,1fr);}
+    .meta-block{margin-top:20px;}
+    .clip-title{font-family:var(--disp);font-weight:600;font-size:2rem;line-height:1.15;letter-spacing:.02em;text-transform:uppercase;margin:0 0 12px;}
+    .clip-meta{display:flex;align-items:center;gap:10px;color:var(--sc-on-2);font-size:1rem;margin-bottom:20px;}
+    .actions{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap;}
+    .btn{height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 20px;border-radius:4px;font-weight:600;font-size:.875rem;transition:all .12s cubic-bezier(.65,0,.35,1);}
+    .btn-primary{background:var(--sc-primary);color:var(--sc-surface-void);} .btn-primary:hover{background:var(--sc-primary-strong);box-shadow:var(--sc-glow-gold);}
+    .btn-posted{background:var(--sc-success-surface);color:var(--sc-success-bright);cursor:default;}
+    .btn-secondary{background:var(--sc-surface);color:var(--sc-on);border:1px solid var(--sc-outline-strong);} .btn-secondary:hover{border-color:var(--sc-on-muted);}
+    .btn-ghost{color:var(--sc-on-2);padding:0 12px;height:44px;display:inline-flex;align-items:center;gap:8px;} .btn-ghost:hover{color:var(--sc-primary-bright);}
+    .desc{color:var(--sc-on-2);font-size:1rem;line-height:1.6;margin:0;max-width:68ch;}
+    .rail{background:var(--sc-surface-container);border:1px solid var(--sc-outline);border-radius:6px;padding:16px;}
+    .rail-head{font-family:var(--disp);font-weight:600;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sc-on-2);padding-bottom:12px;border-bottom:2px solid var(--sc-secondary);margin-bottom:14px;}
+    .rail-list{display:flex;flex-direction:column;gap:10px;}
+    .rail-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:6px;text-align:left;width:100%;background:var(--sc-surface-high);border:1px solid transparent;border-left:3px solid transparent;transition:all .12s cubic-bezier(.65,0,.35,1);}
+    .rail-item:hover{border-color:var(--sc-outline-strong);} .rail-on{border-left-color:var(--sc-primary);background:var(--sc-surface-highest);}
+    .rail-thumb{width:88px;height:50px;flex:0 0 auto;border-radius:4px;background:var(--sc-surface-void) center/cover no-repeat;}
+    .rail-info{flex:1;min-width:0;}
+    .rail-user{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem;color:var(--sc-on);margin-bottom:4px;}
+    .rail-offset{font-family:var(--mono);font-size:.75rem;color:var(--sc-secondary-bright);} .rail-lead{color:var(--sc-on-muted);}
+
+    /* pipeline */
+    .stepper{display:flex;margin-bottom:14px;}
+    .stage{flex:1;background:var(--sc-surface-container);border:1px solid var(--sc-outline);padding:14px 16px;position:relative;}
+    .stage:first-child{border-radius:6px 0 0 6px;} .stage.last{border-radius:0 6px 6px 0;} .stage + .stage{border-left:0;}
+    .stage-name{font-family:var(--disp);font-weight:600;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sc-on-muted);margin-bottom:8px;}
+    .stage-count{font-family:var(--mono);font-size:1.6rem;line-height:1;font-feature-settings:'tnum' 1;}
+    .stage .arrow{position:absolute;right:-9px;top:50%;transform:translateY(-50%);z-index:2;color:var(--sc-outline-strong);}
+    .c-queued{color:var(--sc-on-muted);} .c-proc{color:var(--sc-info-bright);} .c-ready{color:var(--sc-success-bright);} .c-posted{color:var(--sc-primary-bright);}
+    .exceptions{display:flex;gap:12px;margin-bottom:24px;}
+    .exc{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:6px;border:1px solid var(--sc-outline);background:var(--sc-surface-container);}
+    .exc .n{font-family:var(--mono);font-size:1rem;} .exc-review .n{color:var(--sc-warning-bright);} .exc-failed .n{color:var(--sc-error-bright);}
+    .exc-label{font-family:var(--disp);font-weight:600;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--sc-on-2);}
+    .tabs{display:flex;align-items:center;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+    .tab{height:32px;display:inline-flex;align-items:center;gap:7px;padding:0 13px;border-radius:9999px;background:var(--sc-surface-high);color:var(--sc-on-2);font-size:.85rem;font-weight:500;border:1px solid var(--sc-outline);}
+    .tab:hover{border-color:var(--sc-outline-strong);color:var(--sc-on);} .tab-on{border-color:var(--sc-primary);color:var(--sc-primary-bright);}
+    .tab .tc{font-family:var(--mono);font-size:.72rem;color:var(--sc-on-muted);} .tab-on .tc{color:var(--sc-primary);}
+    .table{border:1px solid var(--sc-outline);border-radius:6px;overflow:hidden;}
+    .prow{display:grid;grid-template-columns:96px minmax(0,1fr) 150px 140px 160px 150px 116px;align-items:center;gap:16px;padding:12px 18px;border-bottom:1px solid var(--sc-outline);background:var(--sc-surface-container);}
+    .prow.head{background:var(--sc-surface-high);padding:10px 18px;} .prow:last-child{border-bottom:0;} .prow:hover:not(.head){background:var(--sc-surface-high);}
+    .h{font-family:var(--disp);font-weight:600;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sc-on-muted);}
+    .rthumb{width:80px;height:45px;border-radius:4px;overflow:hidden;background:var(--sc-surface-void) center/cover no-repeat;display:grid;place-items:center;}
+    .rtitle{font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .rfile{font-family:var(--mono);font-size:.72rem;color:var(--sc-on-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
+    .ruser{display:flex;align-items:center;gap:8px;font-size:.875rem;color:var(--sc-on-2);}
+    .rgame{font-size:.875rem;color:var(--sc-on-2);} .rcap{font-family:var(--mono);font-size:.78rem;color:var(--sc-on-muted);}
+    .badge{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:4px;font-family:var(--disp);font-weight:600;font-size:.68rem;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;}
+    .badge .score{font-family:var(--mono);letter-spacing:0;}
+    .b-queued{background:var(--sc-surface-highest);color:var(--sc-on-muted);} .b-proc{background:var(--sc-info-surface);color:var(--sc-info-bright);animation:pulse 1.5s ease-in-out infinite;}
+    .b-ready{background:var(--sc-success-surface);color:var(--sc-success-bright);} .b-posted{background:var(--sc-surface-container);color:var(--sc-primary);border:1px solid var(--sc-primary-hairline);}
+    .b-review{background:var(--sc-warning-surface);color:var(--sc-warning-bright);} .b-failed{background:var(--sc-error-surface);color:var(--sc-error-bright);}
+    .substep{font-family:var(--mono);font-size:.68rem;color:var(--sc-on-muted);margin-top:5px;}
+    .act{height:34px;padding:0 14px;border-radius:4px;font-weight:600;font-size:.8rem;white-space:nowrap;}
+    .act-primary{background:var(--sc-primary);color:var(--sc-surface-void);} .act-primary:hover{background:var(--sc-primary-strong);}
+    .act-review{background:var(--sc-warning-surface);color:var(--sc-warning-bright);border:1px solid var(--sc-warning);} .act-review:hover{background:#4a3320;}
+    .act-ghost{color:var(--sc-on-2);border:1px solid var(--sc-outline-strong);} .act-ghost:hover{color:var(--sc-on);}
+    .act-retry{color:var(--sc-error-bright);border:1px solid var(--sc-error-surface);} .act-retry:hover{border-color:var(--sc-error);}
+    .act-none{color:var(--sc-on-faint);font-size:.78rem;} .spin{animation:spin 1s linear infinite;color:var(--sc-primary);}
+
+    /* review edit modal */
+    .scrim{position:fixed;inset:0;z-index:60;background:rgba(0,4,17,.74);display:grid;place-items:center;padding:28px;}
+    .dialog{width:100%;max-width:1300px;max-height:100%;display:grid;grid-template-columns:minmax(0,1fr) 384px;background:var(--sc-surface-container);border:1px solid var(--sc-outline);border-radius:6px;overflow:hidden;box-shadow:var(--sc-shadow-overlay);}
+    .mleft{display:flex;flex-direction:column;background:var(--sc-surface-void);min-width:0;}
+    .mleft .vframe{border-radius:0;}
+    .trim{padding:12px 16px 14px;background:var(--sc-surface-void);border-top:1px solid var(--sc-outline);}
+    .trim-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap;}
+    .trim-label{font-family:var(--disp);font-weight:600;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--sc-on-muted);}
+    .trim-fields{display:flex;align-items:center;gap:12px;}
+    .tf{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.75rem;color:var(--sc-on-2);} .tf b{color:var(--sc-on);font-weight:500;}
+    .reset{font-size:.75rem;font-weight:600;color:var(--sc-on-2);padding:4px 10px;border-radius:4px;border:1px solid var(--sc-outline-strong);} .reset:hover{color:var(--sc-primary-bright);}
+    .wave{position:relative;height:56px;cursor:pointer;border-radius:4px;overflow:hidden;background:var(--sc-surface);}
+    .bars{position:absolute;inset:0;display:flex;align-items:center;gap:2px;padding:0 2px;}
+    .bar{flex:1;background:var(--sc-outline-strong);border-radius:1px;opacity:.55;}
+    .sel{position:absolute;top:0;bottom:0;background:rgba(235,180,37,.14);border-left:2px solid var(--sc-primary);border-right:2px solid var(--sc-primary);}
+    .mpanel{background:var(--sc-surface-container);border-left:1px solid var(--sc-outline);padding:18px;overflow:auto;max-height:calc(100vh - 56px);}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+    .np{font-family:var(--disp);font-weight:600;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sc-on-muted);}
+    .detect{background:var(--sc-surface-high);border:1px solid var(--sc-warning-surface);border-radius:6px;padding:12px;margin-bottom:12px;}
+    .detect-top{display:flex;align-items:center;gap:10px;margin-bottom:9px;flex-wrap:wrap;}
+    .status-review{display:inline-flex;align-items:center;gap:8px;padding:5px 10px;border-radius:4px;background:var(--sc-warning-surface);color:var(--sc-warning-bright);font-family:var(--disp);font-weight:600;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;}
+    .status-review .score{font-family:var(--mono);letter-spacing:0;}
+    .cat-chip{font-family:var(--disp);font-weight:600;font-size:.64rem;letter-spacing:.05em;text-transform:uppercase;color:var(--sc-on);background:var(--sc-surface-highest);border:1px solid var(--sc-outline-strong);border-radius:9999px;padding:4px 10px;}
+    .detect-reason{font-size:.82rem;color:var(--sc-on-2);line-height:1.5;margin:0 0 10px;}
+    .ai-caption{font-size:.85rem;color:var(--sc-on);line-height:1.5;margin:0 0 12px;}
+    .ai-caption .ai-tag{margin-right:6px;}
+    .ladder{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+    .ladder-label{font-family:var(--disp);font-weight:600;font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sc-on-muted);margin-right:2px;}
+    .ladder-step{font-size:.7rem;font-weight:600;color:var(--sc-on-faint);padding:3px 9px;border-radius:9999px;border:1px solid var(--sc-outline);}
+    .ladder-step.done{color:var(--sc-on-muted);} .ladder-step.on{color:var(--sc-warning-bright);border-color:var(--sc-warning);background:var(--sc-warning-surface);}
+    .status-help{font-size:.8rem;color:var(--sc-on-muted);margin:0 0 16px;line-height:1.45;}
+    .flabel{font-family:var(--disp);font-weight:600;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sc-on-muted);display:block;margin:14px 0 6px;}
+    .inp{width:100%;background:var(--sc-surface-high);color:var(--sc-on);border:1px solid var(--sc-outline);border-radius:4px;padding:9px 11px;font-size:.9rem;} .inp:focus{outline:none;border-color:var(--sc-secondary);} .inp::placeholder{color:var(--sc-on-faint);}
+    .game-select{display:flex;align-items:center;gap:8px;background:var(--sc-surface-high);border:1px solid var(--sc-outline);border-radius:4px;padding:6px 10px;}
+    .game-select .gc{width:30px;height:18px;border-radius:3px;flex:0 0 auto;} .game-select .gx{margin-left:auto;color:var(--sc-on-muted);}
+    .thumb-preview{width:100%;aspect-ratio:16/9;border-radius:4px;overflow:hidden;background:var(--sc-surface-void) center/cover no-repeat;}
+    .capline{display:flex;align-items:center;gap:8px;background:var(--sc-surface-high);border:1px solid var(--sc-outline);border-radius:4px;padding:9px 11px;font-family:var(--mono);font-size:.82rem;color:var(--sc-on);}
+    .cap-hint{font-size:.74rem;color:var(--sc-on-muted);margin-top:6px;line-height:1.45;} .cap-hint b{color:var(--sc-secondary-bright);font-weight:600;}
+    .ai-tag,.ai-dot{font-family:var(--disp);font-weight:600;font-size:.56rem;letter-spacing:.06em;color:var(--sc-secondary-bright);background:var(--sc-info-surface);border-radius:3px;padding:1px 5px;}
+    .tag-field{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--sc-surface-high);border:1px solid var(--sc-outline);border-radius:4px;padding:8px;}
+    .mtag{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;color:var(--sc-on-2);background:var(--sc-surface-highest);border:1px solid var(--sc-outline-strong);border-radius:9999px;padding:3px 9px;}
+    .tag-input{flex:1;min-width:90px;background:transparent;border:0;color:var(--sc-on);font-size:.85rem;padding:4px;} .tag-input:focus{outline:none;} .tag-input::placeholder{color:var(--sc-on-faint);}
+    .coop-link{display:flex;align-items:center;gap:8px;margin-top:16px;padding:11px 12px;border-radius:6px;background:var(--sc-surface-high);border:1px solid var(--sc-secondary-deep);color:var(--sc-secondary-bright);font-weight:600;font-size:.85rem;width:100%;text-align:left;}
+    .coop-link:hover{box-shadow:var(--sc-glow-teal);} .coop-link .arr{margin-left:auto;}
+    .footer{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--sc-outline);}
+    .btn-post{width:100%;height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:4px;font-weight:600;font-size:.875rem;background:var(--sc-primary);color:var(--sc-surface-void);}
+    .btn-post:hover{background:var(--sc-primary-strong);box-shadow:var(--sc-glow-gold);} .btn-post.done{background:var(--sc-success-surface);color:var(--sc-success-bright);cursor:default;}
+    .skip-btn{width:100%;height:40px;border-radius:4px;border:1px solid var(--sc-outline-strong);color:var(--sc-on-2);font-weight:600;font-size:.85rem;} .skip-btn:hover{color:var(--sc-on);border-color:var(--sc-on-muted);}
+
+    .bg-hero{background:center/cover no-repeat url(./hero.jpg);}
+    .bg-kf1{background:center/cover no-repeat url(./kf1.jpg);} .bg-kf2{background:center/cover no-repeat url(./kf2.jpg);}
+    .bg-kf3{background:center/cover no-repeat url(./kf3.jpg);} .bg-kf4{background:center/cover no-repeat url(./kf4.jpg);}
+    .bg-kf5{background:center/cover no-repeat url(./kf5.jpg);} .bg-kf6{background:center/cover no-repeat url(./kf6.jpg);}
+    .bg-kf7{background:center/cover no-repeat url(./kf7.jpg);} .bg-kf8{background:center/cover no-repeat url(./kf8.jpg);}
+    .bg-kf9{background:center/cover no-repeat url(./kf9.jpg);}
+  </style>
+</helmet>
+
+<div class="topbar">
+  <div class="brand">
+    <svg width="22" height="24" viewBox="0 0 22 24" fill="none" aria-hidden="true"><path d="M11 1.5 20 6.75v10.5L11 22.5 2 17.25V6.75z" stroke="#EBB425" stroke-width="1.6"/><path d="M11 6 15.5 8.6v5.2L11 16.4 6.5 13.8V8.6z" stroke="#D09D10" stroke-width="1.3"/></svg>
+    <span class="wordmark">Squadcam</span>
+  </div>
+  <nav class="nav"><button class="nav-item {{navFeedCls}}" onClick="{{goFeed}}">Feed</button><button class="nav-item {{navPipeCls}}" onClick="{{goPipeline}}">Pipeline</button></nav>
+  <sc-if value="{{isFeed}}" hint-placeholder-val="{{ true }}">
+    <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input type="text" placeholder="Search title, game, or #tag…" value="{{q}}" onInput="{{onSearch}}"></div>
+  </sc-if>
+  <div class="tr"><span class="avatar a40"><span class="face">DP</span></span></div>
+</div>
+
+<!-- ===== FEED ===== -->
+<sc-if value="{{isFeed}}" hint-placeholder-val="{{ true }}">
+<div class="content">
+  <div class="feed-head"><h1 class="page-title">The Feed</h1><p class="subhead">Latest from the squad</p></div>
+  <div class="filter-row">
+    <span class="fg-label">Game</span>
+    <sc-for list="{{gameChips}}" as="chip" hint-placeholder-count="4"><button class="chip {{chip.cls}}" onClick="{{chip.pick}}"><span class="chip-cover {{chip.cover}}"></span>{{chip.label}}</button></sc-for>
+    <span class="fdiv"></span>
+    <span class="fg-label">User</span>
+    <sc-for list="{{userChips}}" as="chip" hint-placeholder-count="4"><button class="chip {{chip.cls}}" onClick="{{chip.pick}}">{{chip.label}}</button></sc-for>
+    <span class="fdiv"></span>
+    <div class="tag-select">
+      <button class="tag-trigger {{tagBtnCls}}" onClick="{{toggleTags}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12 22l-9-9V3h10z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor"/></svg>Tags<sc-if value="{{anyTags}}" hint-placeholder-val="{{ false }}"><span class="n">{{tagCount}}</span></sc-if><span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>
+      <sc-if value="{{tagsOpen}}" hint-placeholder-val="{{ false }}"><div class="tag-panel"><sc-for list="{{tagOptions}}" as="t" hint-placeholder-count="8"><button class="tag-opt {{t.cls}}" onClick="{{t.pick}}"><span class="tag-check"><sc-if value="{{t.on}}" hint-placeholder-val="{{ false }}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></sc-if></span>{{t.label}}</button></sc-for></div></sc-if>
+    </div>
+    <sc-if value="{{anyActive}}" hint-placeholder-val="{{ false }}"><button class="clear" onClick="{{clearAll}}">Clear</button></sc-if>
+    <div class="group-toggle"><button class="{{recentCls}}" onClick="{{setRecent}}">Recent</button><button class="{{gameGrpCls}}" onClick="{{setByGame}}">By game</button></div>
+  </div>
+  <sc-for list="{{sections}}" as="s" hint-placeholder-count="1">
+    <sc-if value="{{s.showHead}}" hint-placeholder-val="{{ false }}"><div class="section-head"><div class="cover-banner {{s.cover}}"></div><div class="section-info"><h2 class="section-name">{{s.game}}</h2><span class="section-count">{{s.count}} clips</span></div></div></sc-if>
+    <div class="grid">
+      <sc-for list="{{s.clips}}" as="c" hint-placeholder-count="7">
+        <div class="card-wrap {{c.newCls}} {{c.coopCls}}">
+          <sc-if value="{{c.coop}}" hint-placeholder-val="{{ true }}"><div class="deck deck-b"></div></sc-if>
+          <sc-if value="{{c.coop}}" hint-placeholder-val="{{ true }}"><div class="deck deck-a"></div></sc-if>
+          <article class="card" onClick="{{c.open}}">
+            <div class="thumb {{c.bgClass}}">
+              <div class="tl"><sc-if value="{{c.coop}}" hint-placeholder-val="{{ true }}"><span class="coop-badge">CO-OP · {{c.count}}</span></sc-if><span class="game-chip">{{c.game}}</span></div>
+              <span class="dur">{{c.duration}}</span>
+              <span class="play"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="#F1F4F6"><path d="M8 5v14l11-7z"/></svg></span></span>
+            </div>
+            <div class="foot">
+              <h3 class="card-title">{{c.title}}</h3>
+              <div class="card-meta"><span class="avatar a24"><span class="face">{{c.initials}}</span></span><span class="meta-t">{{c.user}} · {{c.game}}</span></div>
+              <div class="tags-row"><sc-for list="{{c.tagPills}}" as="tp" hint-placeholder-count="2"><span class="tag-pill">#{{tp}}</span></sc-for></div>
+              <div class="card-time">{{c.time}}</div>
+            </div>
+          </article>
+        </div>
+      </sc-for>
+    </div>
+  </sc-for>
+  <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="empty"><p>No clips match those filters.</p><button class="clear" onClick="{{clearAll}}">Clear filters</button></div></sc-if>
+</div>
+</sc-if>
+
+<!-- ===== PIPELINE ===== -->
+<sc-if value="{{isPipeline}}" hint-placeholder-val="{{ false }}">
+<div class="content">
+  <div class="feed-head"><h1 class="page-title">Pipeline</h1><p class="subhead">Every clip Resilio drops, from <b>ingest</b> to <b>posted</b> — the automation, made legible.</p></div>
+  <div class="stepper">
+    <div class="stage"><div class="stage-name">Queued</div><div class="stage-count c-queued">{{cQueued}}</div><span class="arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></div>
+    <div class="stage"><div class="stage-name">Processing</div><div class="stage-count c-proc">{{cProc}}</div><span class="arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></div>
+    <div class="stage"><div class="stage-name">Ready</div><div class="stage-count c-ready">{{cReady}}</div><span class="arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></div>
+    <div class="stage last"><div class="stage-name">Posted</div><div class="stage-count c-posted">{{cPosted}}</div></div>
+  </div>
+  <div class="exceptions"><div class="exc exc-review"><span class="n">{{cReview}}</span><span class="exc-label">Needs a look</span></div><div class="exc exc-failed"><span class="n">{{cFailed}}</span><span class="exc-label">Failed</span></div></div>
+  <div class="tabs"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button class="tab {{t.cls}}" onClick="{{t.pick}}">{{t.label}} <span class="tc">{{t.count}}</span></button></sc-for></div>
+  <div class="table">
+    <div class="prow head"><div class="h">Clip</div><div class="h"></div><div class="h">User</div><div class="h">Game</div><div class="h">Capture-time</div><div class="h">Status</div><div class="h"></div></div>
+    <sc-for list="{{prows}}" as="r" hint-placeholder-count="8">
+      <div class="prow">
+        <div class="rthumb {{r.bgClass}}"><sc-if value="{{r.spin}}" hint-placeholder-val="{{ false }}"><svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9z"/></svg></sc-if><sc-if value="{{r.err}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sc-error)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></sc-if></div>
+        <div><div class="rtitle">{{r.title}}</div><div class="rfile">{{r.file}}</div><sc-if value="{{r.substep}}" hint-placeholder-val="{{ false }}"><div class="substep">{{r.substep}}</div></sc-if></div>
+        <div class="ruser"><span class="avatar a24"><span class="face">{{r.initials}}</span></span>{{r.user}}</div>
+        <div class="rgame">{{r.game}}</div>
+        <div class="rcap">{{r.cap}}</div>
+        <div><span class="badge {{r.badgeCls}}"><span style="width:7px;height:7px;border-radius:9999px;background:currentColor;display:inline-block;"></span>{{r.badgeLabel}}<sc-if value="{{r.showScore}}" hint-placeholder-val="{{ false }}"> · <span class="score">{{r.score}}</span></sc-if></span></div>
+        <div><button class="act {{r.actCls}}" onClick="{{r.act}}">{{r.actLabel}}</button></div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<!-- ===== CLIP VIEW (modal overlay OR full page) ===== -->
+<sc-if value="{{clipShown}}" hint-placeholder-val="{{ false }}">
+<div class="clipview {{clipViewCls}}" onClick="{{maybeCloseClip}}">
+  <div class="clipview-inner" onClick="{{stop}}">
+    <div class="cv-head">
+      <sc-if value="{{clipIsPage}}" hint-placeholder-val="{{ false }}"><button class="backbtn" onClick="{{goFeed}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Back to feed</button></sc-if>
+      <sc-if value="{{clipIsModal}}" hint-placeholder-val="{{ true }}"><span class="cv-label">Now playing</span></sc-if>
+      <div class="cv-actions">
+        <sc-if value="{{clipIsModal}}" hint-placeholder-val="{{ true }}"><button class="cv-expand" onClick="{{goClipPage}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>Full page</button><button class="close" onClick="{{closeClip}}" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></sc-if>
+      </div>
+    </div>
+    <div class="detail-grid {{cvGridCls}}">
+      <section>
+        <div class="vframe {{cvBg}}">
+          <sc-if value="{{cvIsCoop}}" hint-placeholder-val="{{ true }}"><span class="vchip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="12" height="14" rx="1"/><path d="M17 8l4-2v12l-4-2"/></svg>{{cvCount}} in this fight</span></sc-if>
+          <sc-if value="{{wPaused}}" hint-placeholder-val="{{ true }}"><button class="vbig" onClick="{{wTogglePlay}}"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="#F1F4F6"><path d="M8 5v14l11-7z"/></svg></span></button></sc-if>
+          <div class="vctrls">
+            <button class="vicon" onClick="{{wTogglePlay}}"><sc-if value="{{wPlaying}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></sc-if><sc-if value="{{wPaused}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></sc-if></button>
+            <span class="vtime">{{wCur}} / {{cvDur}}</span>
+            <div class="vscrub" onClick="{{wSeek}}"><div class="vtrack"></div><div class="vprog" style="width:{{wProgPct}}"></div><div class="vknob" style="left:{{wProgPct}}"></div></div>
+            <button class="vicon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg></button>
+            <button class="vicon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+          </div>
+        </div>
+        <div class="meta-block">
+          <h1 class="clip-title">{{cvTitle}}</h1>
+          <div class="clip-meta"><span class="avatar a28"><span class="face">{{cvInitials}}</span></span>{{cvGame}} · {{cvTime}} · {{cvUser}}</div>
+          <div class="actions">
+            <button class="btn {{wPostCls}}" onClick="{{wPost}}"><sc-if value="{{wPosted}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></sc-if>{{wPostLabel}}</button>
+            <button class="btn btn-secondary" onClick="{{stop}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>Copy link</button>
+            <button class="btn-ghost" onClick="{{stop}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"/></svg>Share</button>
+          </div>
+          <sc-if value="{{cvIsCoop}}" hint-placeholder-val="{{ true }}"><p class="desc">Same fight, {{cvCount}} clips — {{cvUser}}'s on the objective flip. Open another clip from this fight in the rail; they were all captured within a couple minutes.</p></sc-if>
+        </div>
+      </section>
+      <sc-if value="{{cvIsCoop}}" hint-placeholder-val="{{ true }}">
+        <aside class="rail">
+          <div class="rail-head">Co-op · Same fight</div>
+          <div class="rail-list"><sc-for list="{{angles}}" as="a" hint-placeholder-count="3"><button class="rail-item {{a.cls}}" onClick="{{a.pick}}"><div class="rail-thumb {{a.bgClass}}"></div><div class="rail-info"><div class="rail-user"><span class="avatar a32"><span class="face">{{a.initials}}</span></span>{{a.user}}</div><div class="rail-offset {{a.leadCls}}">{{a.offset}}</div></div></button></sc-for></div>
+        </aside>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- ===== REVIEW EDIT MODAL (pipeline) ===== -->
+<sc-if value="{{reviewOpen}}" hint-placeholder-val="{{ false }}">
+<div class="scrim" onClick="{{closeReview}}">
+  <div class="dialog" onClick="{{stop}}">
+    <div class="mleft">
+      <div class="vframe {{rBg}}">
+        <sc-if value="{{rPaused}}" hint-placeholder-val="{{ true }}"><button class="vbig" onClick="{{rTogglePlay}}"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="#F1F4F6"><path d="M8 5v14l11-7z"/></svg></span></button></sc-if>
+        <div class="vctrls">
+          <button class="vicon" onClick="{{rTogglePlay}}"><sc-if value="{{rPlaying}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></sc-if><sc-if value="{{rPaused}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></sc-if></button>
+          <span class="vtime">{{rCur}} / 0:29</span>
+          <div class="vscrub" onClick="{{rSeek}}"><div class="vtrack"></div><div class="vprog" style="width:{{rProgPct}}"></div><div class="vknob" style="left:{{rProgPct}}"></div></div>
+          <button class="vicon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+        </div>
+      </div>
+      <div class="trim">
+        <div class="trim-head"><span class="trim-label">Trim · click the wave to set in / out</span><div class="trim-fields"><span class="tf">Start <b>{{rTrimStart}}s</b></span><span class="tf">End <b>{{rTrimEnd}}s</b></span><button class="reset" onClick="{{rResetTrim}}">Reset</button></div></div>
+        <div class="wave" onClick="{{rWaveClick}}"><div class="bars"><sc-for list="{{bars}}" as="b" hint-placeholder-count="48"><div class="bar" style="height:{{b.h}}"></div></sc-for></div><div class="sel" style="left:{{rSelLeft}};width:{{rSelWidth}}"></div></div>
+      </div>
+    </div>
+    <div class="mpanel">
+      <div class="panel-head"><span class="np">Review · needs a look</span><button class="close" onClick="{{closeReview}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="detect">
+        <div class="detect-top"><span class="status-review"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Needs a look · <span class="score">62%</span></span><span class="cat-chip">Clutch</span></div>
+        <p class="detect-reason">Two quick kills into a clutch revive to hold the objective — strong, but the push fizzles at the end, so it's flagged rather than auto-posted.</p>
+        <p class="ai-caption"><span class="ai-tag">AI caption</span>“{{rUser}} holds the flip — two down and a revive to save the objective.”</p>
+        <div class="ladder"><span class="ladder-label">Mode</span><span class="ladder-step done">Shadow</span><span class="ladder-step on">DM-first</span><span class="ladder-step">Auto-post</span></div>
+      </div>
+      <p class="status-help">DM-first rung: the owner reviews before anything hits #clips — your Post / Skip here is the precision label that calibrates the auto-post bar (D2 · D10).</p>
+      <label class="flabel">Title</label>
+      <input class="inp" type="text" defaultValue="{{rTitle}}">
+      <label class="flabel">Game</label>
+      <div class="game-select"><span class="gc {{rCover}}"></span>{{rGame}}<span class="gx"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+      <label class="flabel">Tags</label>
+      <div class="tag-field"><sc-for list="{{rTags}}" as="mt" hint-placeholder-count="3"><span class="mtag">{{mt}} <span class="ai-dot">AI</span></span></sc-for><input class="tag-input" type="text" placeholder="Add a tag…"></div>
+      <p class="cap-hint">Tags from detection, marked <b>AI</b> — add your own; both are searchable.</p>
+      <label class="flabel">Thumbnail</label>
+      <div class="thumb-preview {{rBg}}"></div>
+      <label class="flabel">Capture-time</label>
+      <div class="capline"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--sc-on-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Aug 21, 2026 · 1:17 PM PT</div>
+      <p class="cap-hint">Parsed from the filename, bound to <b>{{rUser}} → Pacific</b>. This is the key co-op correlates on.</p>
+      <sc-if value="{{rIsCoop}}" hint-placeholder-val="{{ true }}"><button class="coop-link" onClick="{{reviewToClip}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="12" height="14" rx="1"/><path d="M17 8l4-2v12l-4-2"/></svg>{{rCount}} clips from this fight — view all<span class="arr"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button></sc-if>
+      <div class="footer"><button class="btn-post {{rPostCls}}" onClick="{{rPost}}"><sc-if value="{{rPosted}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></sc-if>{{rPostLabel}}</button><button class="skip-btn" onClick="{{closeReview}}">Skip — leave it in the library</button></div>
+    </div>
+  </div>
+</div>
+</sc-if>
+</x-dc>
+
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  constructor(props){
+    super(props);
+    this.duration = 29; this.defTrim = { s:8, e:24 };
+    this.state = {
+      route:'feed', clipId:null, clipModal:false, reviewId:null,
+      game:null, user:null, tags:[], q:'', tagsOpen:false, groupBy:'recent',
+      wPlaying:false, wProgress:0.34, wActive:'devon', wPosted:false,
+      rPlaying:false, rProgress:0.30, rPosted:false, rTrimStart:8, rTrimEnd:24,
+      tab:'all', over:{},
+    };
+    this.clips = [
+      { id:1, title:'Whole squad on the objective', game:'Battlefield 6', img:'kf5.jpg', user:'Devon', initials:'DP', time:'2 hours ago', duration:'0:29', coop:true, count:3, new:false, tags:['objective','multi-kill','win'] },
+      { id:2, title:'Clutch 1v3 on Liberation Peak', game:'Battlefield 6', img:'kf1.jpg', user:'Devon', initials:'DP', time:'5 hours ago', duration:'0:22', coop:false, count:0, new:true, tags:['clutch','multi-kill'] },
+      { id:3, title:'Ship boarded, crew wiped', game:'Sea of Thieves', img:'kf7.jpg', user:'Sam', initials:'TR', time:'Yesterday', duration:'0:31', coop:false, count:0, new:false, tags:['multi-kill','objective'] },
+      { id:4, title:'No-scope across the canyon', game:'Halo CE', img:'kf3.jpg', user:'Reese', initials:'RS', time:'Yesterday', duration:'0:14', coop:false, count:0, new:false, tags:['sniper'] },
+      { id:5, title:'Standoff duel, first strike', game:'Ghost of Tsushima', img:'kf6.jpg', user:'Kav', initials:'KV', time:'2 days ago', duration:'0:19', coop:false, count:0, new:false, tags:['duel','cinematic'] },
+      { id:6, title:'Last stand on the flag', game:'Battlefield 6', img:'kf4.jpg', user:'Sam', initials:'TR', time:'2 days ago', duration:'0:27', coop:false, count:0, new:false, tags:['objective','clutch'] },
+      { id:7, title:'Kraken went down in 40s', game:'Sea of Thieves', img:'kf2.jpg', user:'Devon', initials:'DP', time:'3 days ago', duration:'0:38', coop:false, count:0, new:false, tags:['boss','cinematic'] },
+    ];
+    this.games = ['Battlefield 6','Sea of Thieves','Halo CE','Ghost of Tsushima'];
+    this.cover = { 'Battlefield 6':'cov-bf6', 'Sea of Thieves':'cov-sot', 'Halo CE':'cov-halo', 'Ghost of Tsushima':'cov-got' };
+    this.users = ['Devon','Sam','Reese','Kav'];
+    this.allTags = ['objective','multi-kill','clutch','sniper','duel','cinematic','boss','win'];
+    this.angles = [
+      { id:'devon', user:'Devon', initials:'DP', offset:'This clip', lead:true, img:'hero.jpg' },
+      { id:'sam', user:'Sam', initials:'TR', offset:'1:47 later', lead:false, img:'kf8.jpg' },
+      { id:'reese', user:'Reese', initials:'RS', offset:'0:52 earlier', lead:false, img:'kf9.jpg' },
+    ];
+    this.barH = Array.from({length:48}, (_,i)=> Math.max(6,Math.min(52, Math.round(24 + 60*Math.abs(Math.sin(i*0.9)*Math.cos(i*0.31))))));
+    this.prowData = [
+      { id:1, base:'processing', title:'Battlefield 6 — untitled', file:'BF6 2026.08.21 - 13.17.03.10.DVR.mp4', user:'Devon', initials:'DP', game:'Battlefield 6', cap:'Today · 1:17 PM', img:null, substep:'Encode H.264 · 62%' },
+      { id:2, base:'review', title:'Whole squad on the objective', file:'BF6 2026.08.21 - 13.12.41.02.DVR.mp4', user:'Devon', initials:'DP', game:'Battlefield 6', cap:'Today · 1:12 PM', img:'kf5.jpg', score:'62%', clip:1 },
+      { id:3, base:'ready', title:'Clutch 1v3 on Liberation Peak', file:'BF6 2026.08.21 - 08.44.10.16.DVR.mp4', user:'Devon', initials:'DP', game:'Battlefield 6', cap:'Today · 8:44 AM', img:'kf1.jpg', clip:2 },
+      { id:4, base:'ready', title:'Ship boarded, crew wiped', file:'SoT 2026.08.20 - 22.03.11.mp4', user:'Sam', initials:'TR', game:'Sea of Thieves', cap:'Yesterday · 10:03 PM ET', img:'kf7.jpg', clip:3 },
+      { id:5, base:'posted', title:'Last stand on the flag', file:'BF6 2026.08.19 - 20.31.55.mp4', user:'Sam', initials:'TR', game:'Battlefield 6', cap:'2 days ago', img:'kf4.jpg', clip:6 },
+      { id:6, base:'posted', title:'Kraken went down in 40s', file:'SoT 2026.08.18 - 19.12.02.mp4', user:'Devon', initials:'DP', game:'Sea of Thieves', cap:'3 days ago', img:'kf2.jpg', clip:7 },
+      { id:7, base:'failed', title:'Halo CE — untitled', file:'2026-08-20_23-11-04_comp.mp4', user:'Reese', initials:'RS', game:'Halo CE', cap:'Yesterday · 11:11 PM', img:null, substep:'HDR tonemap failed — try again from here' },
+      { id:8, base:'queued', title:'Battlefield 6 — untitled', file:'BF6 2026.08.21 - 13.22.41.05.DVR.mp4', user:'Sam', initials:'TR', game:'Battlefield 6', cap:'Today · 1:22 PM ET', img:null },
+    ];
+    this.pmeta = { queued:{cls:'b-queued',label:'Queued'}, processing:{cls:'b-proc',label:'Processing'}, ready:{cls:'b-ready',label:'Ready'}, posted:{cls:'b-posted',label:'Posted'}, review:{cls:'b-review',label:'Needs a look'}, failed:{cls:'b-failed',label:'Failed'} };
+  }
+  mmss(s){ s=Math.round(s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+  bg(img){ return img ? 'bg-'+img.replace('.jpg','') : ''; }
+  pstatus(r){ return this.state.over[r.id] || r.base; }
+  openClip(id){ this.setState({ clipId:id, clipModal:true, wActive:'devon', wPosted:false, wPlaying:false }); }
+  openReview(id){ this.setState({ reviewId:id, rPosted:false, rPlaying:false }); }
+  paction(r,s){
+    if(s==='ready')  return { cls:'act-primary', label:'Post', fn:()=> this.setState({ over:Object.assign({},this.state.over,{[r.id]:'posted'}) }) };
+    if(s==='review') return { cls:'act-review',  label:'Review', fn:()=> this.openReview(r.clip) };
+    if(s==='failed') return { cls:'act-retry',   label:'Retry', fn:()=> this.setState({ over:Object.assign({},this.state.over,{[r.id]:'queued'}) }) };
+    if(s==='posted') return { cls:'act-ghost',   label:'View', fn:()=> this.openClip(r.clip) };
+    if(s==='queued') return { cls:'act-none',    label:'Waiting…', fn:()=>{} };
+    return { cls:'act-none', label:'Encoding…', fn:()=>{} };
+  }
+  renderVals(){
+    const st = this.state, route = st.route;
+    const { game, user, tags, q, groupBy } = st;
+    const ql = q.trim().toLowerCase();
+    const gameChips = this.games.map((g)=>({ label:g, cover:this.cover[g], cls: game===g?'chip-on':'', pick:()=>this.setState({ game: game===g?null:g }) }));
+    const userChips = this.users.map((u)=>({ label:u, cls: user===u?'chip-on':'', pick:()=>this.setState({ user: user===u?null:u }) }));
+    const tagOptions = this.allTags.map((t)=>{ const on=tags.includes(t); return { label:t, on, cls:on?'tag-opt-on':'', pick:()=>this.setState({ tags: on?tags.filter(x=>x!==t):tags.concat(t) }) }; });
+    const visible = this.clips.filter(c => (!game||c.game===game) && (!user||c.user===user) && (tags.length===0||c.tags.some(t=>tags.includes(t))) && (!ql||(c.title+' '+c.game+' '+c.tags.join(' ')).toLowerCase().includes(ql)))
+      .map(c => ({ ...c, newCls:c.new?'card-new':'', coopCls:c.coop?'is-coop':'', bgClass:this.bg(c.img), tagPills:c.tags.slice(0,3), open:()=>this.openClip(c.id) }));
+    let sections;
+    if (groupBy==='game') sections = this.games.filter(g=>visible.some(c=>c.game===g)).map(g=>{ const cs=visible.filter(c=>c.game===g); return { game:g, cover:this.cover[g], showHead:true, count:cs.length, clips:cs }; });
+    else sections = visible.length ? [{ game:'', cover:'', showHead:false, count:visible.length, clips:visible }] : [];
+
+    const eff = this.prowData.map(r=>({ r, s:this.pstatus(r) }));
+    const pcount = (k)=> eff.filter(x=>x.s===k).length;
+    const tabs = [['all','All'],['processing','Processing'],['review','Needs a look'],['ready','Ready'],['posted','Posted'],['failed','Failed']].map(([k,label])=>({ label, cls: st.tab===k?'tab-on':'', count: k==='all'?this.prowData.length:pcount(k), pick:()=>this.setState({ tab:k }) }));
+    const prows = eff.filter(x=> st.tab==='all' || x.s===st.tab).map(({r,s})=>{ const m=this.pmeta[s], a=this.paction(r,s); return { ...r, badgeCls:m.cls, badgeLabel:m.label, showScore:s==='review', score:r.score||'', bgClass:this.bg(r.img), spin:s==='processing', err:s==='failed', substep:(s==='processing'||s==='failed')?r.substep:false, actCls:a.cls, actLabel:a.label, act:(e)=>a.fn() }; });
+
+    // clip view (watch)
+    const cvClip = this.clips.find(c=>c.id===st.clipId) || this.clips[0];
+    const cvIsCoop = cvClip.coop;
+    const wpct = Math.max(0,Math.min(1,st.wProgress));
+    const wActiveAngle = this.angles.find(a=>a.id===st.wActive) || this.angles[0];
+    const angles = this.angles.map(a=>({ ...a, cls:a.id===st.wActive?'rail-on':'', leadCls:a.lead?'rail-lead':'', bgClass:this.bg(a.img), pick:()=>this.setState({ wActive:a.id }) }));
+    const cvUser = cvIsCoop ? wActiveAngle.user : cvClip.user;
+    const cvInitials = cvIsCoop ? wActiveAngle.initials : cvClip.initials;
+    const cvBg = cvIsCoop ? this.bg(wActiveAngle.img) : this.bg(cvClip.img);
+
+    // review modal
+    const rclip = this.clips.find(c=>c.id===st.reviewId) || this.clips[0];
+    const rpct = Math.max(0,Math.min(1,st.rProgress));
+    const bars = this.barH.map(h=>({ h:h+'px' }));
+
+    return {
+      isFeed: route==='feed', isPipeline: route==='pipeline',
+      navFeedCls: route==='feed'?'nav-on':'', navPipeCls: route==='pipeline'?'nav-on':'',
+      goFeed: ()=>this.setState({ route:'feed', clipModal:false, clipId:null, reviewId:null }),
+      goPipeline: ()=>this.setState({ route:'pipeline', clipModal:false, clipId:null, reviewId:null }),
+      // feed
+      gameChips, userChips, tagOptions, sections, q,
+      tagsOpen: st.tagsOpen, anyTags: tags.length>0, tagCount: tags.length, tagBtnCls:(tags.length?'has ':'')+(st.tagsOpen?'open':''),
+      recentCls: groupBy==='recent'?'on':'', gameGrpCls: groupBy==='game'?'on':'',
+      anyActive: !!(game||user||tags.length||ql), empty: visible.length===0,
+      onSearch:(e)=>this.setState({ q:e.target.value }), toggleTags:()=>this.setState({ tagsOpen:!st.tagsOpen }),
+      setRecent:()=>this.setState({ groupBy:'recent' }), setByGame:()=>this.setState({ groupBy:'game' }),
+      clearAll:()=>this.setState({ game:null, user:null, tags:[], q:'' }),
+      // pipeline
+      tabs, prows, cQueued:pcount('queued'), cProc:pcount('processing'), cReady:pcount('ready'), cPosted:pcount('posted'), cReview:pcount('review'), cFailed:pcount('failed'),
+      // clip view
+      clipShown: st.clipModal || route==='clippage', clipViewCls: st.clipModal?'as-modal':'as-page',
+      clipIsModal: st.clipModal, clipIsPage: route==='clippage', cvGridCls: cvIsCoop?'':'no-rail',
+      cvIsCoop, cvCount:cvClip.count, cvTitle:cvClip.title, cvGame:cvClip.game, cvTime:cvClip.time, cvDur:cvClip.duration,
+      cvUser, cvInitials, cvBg, angles,
+      wPlaying:st.wPlaying, wPaused:!st.wPlaying, wProgPct:(wpct*100).toFixed(2)+'%', wCur:this.mmss(wpct*this.duration),
+      wPosted:st.wPosted, wPostLabel:st.wPosted?'Posted to #clips':'Post to Slack', wPostCls:st.wPosted?'btn-posted':'btn-primary',
+      maybeCloseClip:()=>{ if(st.clipModal) this.setState({ clipModal:false }); },
+      stop:(e)=>{ if(e&&e.stopPropagation)e.stopPropagation(); },
+      closeClip:()=>this.setState({ clipModal:false }),
+      goClipPage:()=>this.setState({ clipModal:false, route:'clippage' }),
+      wTogglePlay:(e)=>{ if(e&&e.stopPropagation)e.stopPropagation(); this.setState({ wPlaying:!st.wPlaying }); },
+      wSeek:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect(); this.setState({ wProgress:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)) }); },
+      wPost:(e)=>{ if(e&&e.stopPropagation)e.stopPropagation(); this.setState({ wPosted:true }); },
+      // review
+      reviewOpen: st.reviewId!=null,
+      rBg:this.bg(rclip.img), rCover:this.cover[rclip.game]||'', rTitle:rclip.title, rGame:rclip.game, rUser:rclip.user, rTags:rclip.tags, rIsCoop:rclip.coop, rCount:rclip.count||3,
+      rPlaying:st.rPlaying, rPaused:!st.rPlaying, rProgPct:(rpct*100).toFixed(2)+'%', rCur:this.mmss(rpct*this.duration),
+      rPosted:st.rPosted, rPostLabel:st.rPosted?'Posted to #clips':'Post to Slack', rPostCls:st.rPosted?'done':'',
+      bars, rTrimStart:st.rTrimStart.toFixed(1), rTrimEnd:st.rTrimEnd.toFixed(1),
+      rSelLeft:(st.rTrimStart/this.duration*100).toFixed(1)+'%', rSelWidth:((st.rTrimEnd-st.rTrimStart)/this.duration*100).toFixed(1)+'%',
+      closeReview:()=>this.setState({ reviewId:null }),
+      reviewToClip:()=>this.setState({ reviewId:null, clipId:rclip.id, clipModal:true, wActive:'devon', wPosted:false, wPlaying:false }),
+      rTogglePlay:(e)=>{ e.stopPropagation(); this.setState({ rPlaying:!st.rPlaying }); },
+      rSeek:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect(); this.setState({ rProgress:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)) }); },
+      rWaveClick:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect(); const t=Math.max(0,Math.min(this.duration,(e.clientX-r.left)/r.width*this.duration)); const mid=(st.rTrimStart+st.rTrimEnd)/2; if(t<mid) this.setState({ rTrimStart:Math.min(t,st.rTrimEnd-1) }); else this.setState({ rTrimEnd:Math.max(t,st.rTrimStart+1) }); },
+      rResetTrim:(e)=>{ e.stopPropagation(); this.setState({ rTrimStart:this.defTrim.s, rTrimEnd:this.defTrim.e }); },
+      rPost:(e)=>{ e.stopPropagation(); this.setState({ rPosted:true }); },
+    };
+  }
+}
+</script>
+</body>
+</html>

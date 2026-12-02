@@ -1,0 +1,1 @@
+"""Squadcam backend package."""

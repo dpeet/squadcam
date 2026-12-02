@@ -1,0 +1,171 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --sc-primary:#EBB425; --sc-primary-bright:#FDCB5A; --sc-primary-strong:#D09D10; --sc-primary-hairline:#846306;
+      --sc-secondary:#21AFD3; --sc-secondary-bright:#40D0F9;
+      --sc-surface:#000A1C; --sc-surface-void:#000411; --sc-surface-container:#021229;
+      --sc-surface-high:#061C37; --sc-surface-highest:#0E2642;
+      --sc-outline:#1D3450; --sc-outline-strong:#354E6F;
+      --sc-on:#F1F4F6; --sc-on-2:#B3BFCC; --sc-on-muted:#8194A9; --sc-on-faint:#5E6A78;
+      --sc-glow-teal:0 0 16px rgba(33,175,211,.40);
+      --sc-hex:polygon(25% 6.7%,75% 6.7%,100% 50%,75% 93.3%,25% 93.3%,0 50%);
+      --disp:'Chakra Petch',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;background:var(--sc-surface);color:var(--sc-on);font-family:var(--body);-webkit-font-smoothing:antialiased;width:390px;min-height:1180px;}
+    button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;}
+
+    .topbar{height:56px;position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--sc-surface-container);border-bottom:1px solid var(--sc-outline);}
+    .wordmark{font-family:var(--disp);font-weight:700;font-size:1.1rem;letter-spacing:.07em;text-transform:uppercase;}
+    .tr{margin-left:auto;display:flex;align-items:center;gap:12px;}
+    .avatar{background:var(--sc-primary-strong);clip-path:var(--sc-hex);display:grid;place-items:center;flex:0 0 auto;}
+    .avatar .face{clip-path:var(--sc-hex);background:var(--sc-surface-high);color:var(--sc-primary-bright);display:grid;place-items:center;font-family:var(--body);font-weight:700;line-height:1;}
+    .a32{width:32px;height:32px;} .a32 .face{width:29px;height:29px;font-size:.62rem;}
+    .a24{width:24px;height:24px;} .a24 .face{width:21px;height:21px;font-size:.55rem;}
+
+    .content{padding:16px 16px 24px;}
+    .page-title{font-family:var(--disp);font-weight:600;font-size:1.6rem;line-height:1.1;letter-spacing:.03em;text-transform:uppercase;margin:0 0 3px;}
+    .subhead{color:var(--sc-on-muted);font-size:.9rem;margin:0 0 14px;}
+
+    .filter-btn{display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0 14px;border-radius:4px;background:var(--sc-surface-high);border:1px solid var(--sc-outline);color:var(--sc-on-2);font-weight:600;font-size:.9rem;}
+    .filter-btn .cnt{color:var(--sc-primary-bright);} .filter-btn .chev{margin-left:auto;transition:transform .2s;}
+    .filter-btn.open .chev{transform:rotate(180deg);}
+    .sheet{margin-top:10px;background:var(--sc-surface-container);border:1px solid var(--sc-outline);border-radius:6px;padding:14px;}
+    .sheet-label{font-family:var(--disp);font-weight:600;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sc-on-muted);margin:0 0 8px;}
+    .sheet-label.mt{margin-top:14px;}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;}
+    .chip{height:34px;display:inline-flex;align-items:center;padding:0 14px;border-radius:9999px;background:var(--sc-surface-high);color:var(--sc-on-2);font-size:.85rem;border:1px solid var(--sc-outline);}
+    .chip-on{border-color:var(--sc-primary);color:var(--sc-primary-bright);}
+    .sheet-foot{display:flex;gap:10px;margin-top:14px;}
+    .clear{flex:1;height:40px;border-radius:4px;border:1px solid var(--sc-outline-strong);color:var(--sc-on-2);font-weight:600;font-size:.85rem;}
+    .apply{flex:1;height:40px;border-radius:4px;background:var(--sc-primary);color:var(--sc-surface-void);font-weight:600;font-size:.85rem;}
+
+    .feed{display:flex;flex-direction:column;gap:16px;margin-top:16px;}
+    .card-wrap{position:relative;}
+    .deck{position:absolute;inset:0;border-radius:6px;background:var(--sc-surface-high);border:1px solid var(--sc-outline);}
+    .deck-a{transform:translate(6px,-6px);} .deck-b{transform:translate(12px,-12px);opacity:.55;}
+    .card{position:relative;z-index:1;background:var(--sc-surface-container);overflow:hidden;
+      clip-path:polygon(11px 0,calc(100% - 11px) 0,100% 11px,100% 100%,0 100%,0 11px);}
+    .card-new .card{box-shadow:inset 0 2px 0 0 var(--sc-secondary-bright),0 0 14px rgba(64,208,249,.28);}
+    .thumb{position:relative;aspect-ratio:16/9;background:var(--sc-surface-void);overflow:hidden;}
+    .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+    .tl{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;}
+    .game-chip{font-family:var(--disp);font-weight:600;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--sc-on-2);background:rgba(0,4,17,.72);padding:3px 8px;border-radius:9999px;border:1px solid var(--sc-primary-hairline);}
+    .coop-badge{font-family:var(--disp);font-weight:600;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sc-secondary-bright);background:var(--sc-surface-void);padding:3px 9px;border-radius:9999px;box-shadow:var(--sc-glow-teal);}
+    .dur{position:absolute;bottom:8px;right:8px;font-family:var(--mono);font-size:.72rem;color:var(--sc-on);background:var(--sc-surface-void);padding:2px 6px;border-radius:9999px;}
+    .foot{padding:11px 12px 13px;}
+    .ct{font-weight:600;font-size:1rem;margin:0 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .cm{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--sc-on-muted);}
+    .ctime{font-family:var(--mono);font-size:.72rem;color:var(--sc-on-muted);margin-top:5px;}
+    .empty{padding:40px 0;text-align:center;color:var(--sc-on-2);}
+    /* literal image url()s — substituted at build; applied via class hole */
+    .bg-hero{background:center/cover no-repeat url(./hero.jpg);}
+    .bg-kf1{background:center/cover no-repeat url(./kf1.jpg);}
+    .bg-kf2{background:center/cover no-repeat url(./kf2.jpg);}
+    .bg-kf3{background:center/cover no-repeat url(./kf3.jpg);}
+    .bg-kf4{background:center/cover no-repeat url(./kf4.jpg);}
+    .bg-kf5{background:center/cover no-repeat url(./kf5.jpg);}
+    .bg-kf6{background:center/cover no-repeat url(./kf6.jpg);}
+    .bg-kf7{background:center/cover no-repeat url(./kf7.jpg);}
+    .bg-kf8{background:center/cover no-repeat url(./kf8.jpg);}
+    .bg-kf9{background:center/cover no-repeat url(./kf9.jpg);}
+  </style>
+</helmet>
+
+<div class="topbar">
+  <svg width="19" height="21" viewBox="0 0 22 24" fill="none" aria-hidden="true"><path d="M11 1.5 20 6.75v10.5L11 22.5 2 17.25V6.75z" stroke="#EBB425" stroke-width="1.6"/><path d="M11 6 15.5 8.6v5.2L11 16.4 6.5 13.8V8.6z" stroke="#D09D10" stroke-width="1.3"/></svg>
+  <span class="wordmark">Squadcam</span>
+  <div class="tr"><span class="avatar a32"><span class="face">DP</span></span></div>
+</div>
+
+<div class="content">
+  <h1 class="page-title">The Feed</h1>
+  <p class="subhead">Latest from the squad</p>
+
+  <button class="filter-btn {{sheetCls}}" onClick="{{toggleSheet}}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M7 12h10M10 19h4"/></svg>
+    Filter<sc-if value="{{anyActive}}" hint-placeholder-val="{{ false }}"><span>&nbsp;·&nbsp;</span><span class="cnt">{{activeCount}} active</span></sc-if>
+    <span class="chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+  </button>
+
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="sheet">
+      <p class="sheet-label">Game</p>
+      <div class="chips"><sc-for list="{{gameChips}}" as="c" hint-placeholder-count="4"><button class="chip {{c.cls}}" onClick="{{c.pick}}">{{c.label}}</button></sc-for></div>
+      <p class="sheet-label mt">User</p>
+      <div class="chips"><sc-for list="{{userChips}}" as="c" hint-placeholder-count="3"><button class="chip {{c.cls}}" onClick="{{c.pick}}">{{c.label}}</button></sc-for></div>
+      <div class="sheet-foot">
+        <button class="clear" onClick="{{clearAll}}">Clear</button>
+        <button class="apply" onClick="{{toggleSheet}}">Show {{count}} clips</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <div class="feed">
+    <sc-for list="{{visible}}" as="c" hint-placeholder-count="3">
+      <div class="card-wrap {{c.newCls}}">
+        <sc-if value="{{c.coop}}" hint-placeholder-val="{{ false }}"><div class="deck deck-b"></div></sc-if>
+        <sc-if value="{{c.coop}}" hint-placeholder-val="{{ false }}"><div class="deck deck-a"></div></sc-if>
+        <div class="card">
+          <div class="thumb {{c.bgClass}}">
+            <div class="tl">
+              <sc-if value="{{c.coop}}" hint-placeholder-val="{{ false }}"><span class="coop-badge">CO-OP · {{c.count}}</span></sc-if>
+              <span class="game-chip">{{c.game}}</span>
+            </div>
+            <span class="dur">{{c.duration}}</span>
+          </div>
+          <div class="foot">
+            <h3 class="ct">{{c.title}}</h3>
+            <div class="cm"><span class="avatar a24"><span class="face">{{c.initials}}</span></span>{{c.user}} · {{c.game}}</div>
+            <div class="ctime">{{c.time}}</div>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="empty">No clips match those filters.</div></sc-if>
+  </div>
+</div>
+</x-dc>
+
+<script data-dc-script data-props='{}'>
+class Component extends DCLogic {
+  constructor(props){
+    super(props);
+    this.state = { sheetOpen:false, game:null, user:null };
+    this.clips = [
+      { id:1, title:'Whole squad on the objective', game:'Battlefield 6', user:'Devon', initials:'DP', time:'2 hours ago', duration:'0:29', img:'kf5.jpg', coop:true, count:3, new:false },
+      { id:2, title:'Clutch 1v3 on Liberation Peak', game:'Battlefield 6', user:'Devon', initials:'DP', time:'5 hours ago', duration:'0:22', img:'kf1.jpg', coop:false, count:0, new:true },
+      { id:3, title:'Ship boarded, crew wiped', game:'Sea of Thieves', user:'Sam', initials:'TR', time:'Yesterday', duration:'0:31', img:'kf7.jpg', coop:false, count:0, new:false },
+    ];
+    this.games = ['Battlefield 6','Sea of Thieves','Halo CE','Ghost of Tsushima'];
+    this.users = ['Devon','Sam','Reese'];
+  }
+  renderVals(){
+    const { game, user } = this.state;
+    const gameChips = this.games.map(g=>({ label:g, cls: game===g?'chip-on':'', pick:()=>this.setState({ game: game===g?null:g }) }));
+    const userChips = this.users.map(u=>({ label:u, cls: user===u?'chip-on':'', pick:()=>this.setState({ user: user===u?null:u }) }));
+    const visible = this.clips.filter(c=>(!game||c.game===game)&&(!user||c.user===user)).map(c=>({ ...c, newCls: c.new?'card-new':'', bgClass:'bg-'+c.img.replace('.jpg','') }));
+    const anyActive = !!(game||user);
+    return {
+      gameChips, userChips, visible,
+      sheetOpen:this.state.sheetOpen, sheetCls:this.state.sheetOpen?'open':'',
+      anyActive, activeCount:(game?1:0)+(user?1:0), count:visible.length, empty:visible.length===0,
+      toggleSheet:()=>this.setState({ sheetOpen:!this.state.sheetOpen }),
+      clearAll:()=>this.setState({ game:null, user:null }),
+    };
+  }
+}
+</script>
+</body>
+</html>

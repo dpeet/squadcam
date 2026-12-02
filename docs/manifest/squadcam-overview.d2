@@ -1,0 +1,87 @@
+# Squadcam — how it works, from a clan member's point of view.
+# High level only; component detail lives in ARCHITECTURE.md. Render: d2 --layout=elk squadcam-overview.d2 squadcam-overview.svg
+# Edges only flow forward (capture → share) because back-edges to the player tangled every layout; what the player does sits in the node labels instead.
+
+direction: right
+
+title: "Squadcam — from clip to clan, as a player sees it" {
+  near: top-center
+  shape: text
+  style.font-size: 28
+  style.bold: true
+}
+
+classes: {
+  person: {shape: person; style.fill: "#fde68a"}
+  ai: {style.fill: "#ede9fe"; style.stroke: "#6d28d9"}
+  cloud: {style.fill: "#e0f2fe"}
+  optional: {style.stroke-dash: 4}
+}
+
+player: You\n(the player) {class: person}
+
+gaming_pc: Your gaming PC {
+  capture: NVIDIA hotkey saves\n"<Game> <date> - <time>.DVR.mp4"
+}
+
+resilio: Resilio Sync\ncopies it to the server {shape: queue}
+
+the server: the server — home server {
+  ingest: 1. Ingest\nwho, which game,\nwhen (UTC)
+  process: 2. Process\nHDR→SDR, 720p H.264,\nthumbnail, audio mix
+  detect: 3. Detect\ntitle, caption, tags,\n"worth sharing?" verdict
+  coop: Co-op match\nsame game, overlapping\ntime, different player
+  edits: Reanalyze / trim\nfrom your note
+
+  ingest -> process -> detect
+  process -> coop
+}
+
+dgx: DGX Spark — local AI {
+  class: ai
+  asr: Parakeet\nspeech → transcript
+  router: Router :8444\nuses whichever model is\nalready loaded, never swaps
+  models: the model server models\n(qwen3.8 VL, Flash-Next …)
+  router -> models
+}
+
+rg: a shared GPU cluster GPUs {class: [ai; optional]}
+gemini: Gemini\ncloud fallback {class: [cloud; optional]}
+
+slack: Slack {
+  class: cloud
+  dm: "DM to you\nvideo + verdict\nyou tap [Post] or [Delete]"
+  channel: Game channel\ninline video,\nco-op angles together
+  dm -> channel: you tap Post
+}
+
+web: squadcam.example.com\n(tailnet login) {
+  class: cloud
+  feed: Feed\nbrowse, search, tags
+  coopview: Co-op view\nboth seats, one moment
+  note: Leave a note\n"keep 10–18s"
+}
+
+clan: The clan {class: person}
+
+# --- Capture → server ---
+player -> gaming_pc.capture: play + clip it
+gaming_pc -> resilio -> the server.ingest
+
+# --- AI scoring ---
+the server.detect -> dgx.asr: audio
+the server.detect -> dgx.router: frames + transcript
+dgx.router -> rg: optional lane {class: optional}
+the server.detect -> gemini: only if no vision model\non 2 tries, 5 min apart {class: optional}
+
+# --- Sharing ---
+the server.detect -> slack.dm
+the server.detect -> web.feed
+the server.coop -> web.coopview
+slack.channel -> clan
+web -> clan: watch
+
+# --- The one loop back: owner edits ---
+web.note -> the server.edits
+the server.edits -> dgx.router: read note, re-score
+the server.edits -> the server.process: trimmed clip re-runs\n(Resilio syncs the trim to your PC) {class: optional}

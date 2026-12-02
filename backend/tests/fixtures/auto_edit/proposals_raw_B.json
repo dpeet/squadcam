@@ -1,0 +1,61 @@
+{
+  "_note": "The edit keys of bench raw_B.jsonl answers (auto-editor-boundaries-2026-10-13, ~1 fps, model output only) for 296 and 307, keyed clip/rep; the offer-rule tests feed them through detect.normalize_edit_proposal.",
+  "answers": {
+    "296/1": {
+      "story": "redfox13 rides in as a transport-heli gunner, then drops onto the bomb objective and lands a spawn-on-kill triple plus a vehicle destroyed — the long insertion is the approach that the landing multi-kill completes.",
+      "story_type": "justifying_play",
+      "keep_start": 17,
+      "keep_end": 45.3,
+      "edit_confidence": "sure"
+    },
+    "307/1": {
+      "story": "redfox13 respawns into a transport heli, parachutes onto contested objective B, and goes on a quad-kill rampage that flips the point.",
+      "story_type": "justifying_play",
+      "keep_start": 16,
+      "keep_end": 45.4,
+      "edit_confidence": "sure"
+    },
+    "296/2": {
+      "story": "Helicopter-gunner cinematic flight and parachute drop into the bomb site, paying off with a multi-kill and vehicle destroy on the objective.",
+      "story_type": "justifying_play",
+      "keep_start": 17,
+      "keep_end": 45.3,
+      "edit_confidence": "sure"
+    },
+    "307/2": {
+      "story": "redfox13 parachutes into objective B and goes on a quad-kill rampage while neutralizing the capture point.",
+      "story_type": "justifying_play",
+      "keep_start": 16,
+      "keep_end": 44,
+      "edit_confidence": "sure"
+    },
+    "296/3": {
+      "story": "redfox13 parachutes onto the bomb drop and instantly gets a triple kill plus a vehicle destroyed; the setup is the parachute descent onto the objective.",
+      "story_type": "justifying_play",
+      "keep_start": 38,
+      "keep_end": 45.3,
+      "edit_confidence": "sure"
+    },
+    "307/3": {
+      "story": "redfox13 respawns, parachutes onto the contested B beach, and rips a quad kill with the DRS-IAR to neutralize and capture the objective.",
+      "story_type": "justifying_play",
+      "keep_start": 16,
+      "keep_end": 45.4,
+      "edit_confidence": "sure"
+    },
+    "296/4": {
+      "story": "redfox13 respawns into a heli gunner seat, low-flies through a power pylon, bails onto the bomb drop, and closes with a triple kill + vehicle destroyed as the bomb lands.",
+      "story_type": "justifying_play",
+      "keep_start": 17,
+      "keep_end": 45.3,
+      "edit_confidence": "sure"
+    },
+    "307/4": {
+      "story": "redfox13 dies early, re-inserts by helicopter and parachutes onto objective B, then chains a double→triple→quad kill streak to flip the point.",
+      "story_type": "justifying_play",
+      "keep_start": 16.0,
+      "keep_end": 45.4,
+      "edit_confidence": "sure"
+    }
+  }
+}

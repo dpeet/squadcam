@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.local
+*.tsbuildinfo
+
+# Playwright: CLI session snapshots, test traces and reports
+.playwright-cli/
+test-results/
+playwright-report/

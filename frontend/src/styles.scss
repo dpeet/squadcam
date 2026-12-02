@@ -1,0 +1,2780 @@
+@use "./tokens.scss";
+
+// Local primitives that DESIGN.md defines as prose/geometry rather than as tokens
+// (§ Shapes clip-path motif, § Motion named curves). Kept here so the numbers live
+// in exactly one place — tokens.scss stays the verbatim DESIGN.md export.
+:root {
+  --sc-hex: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
+  // All four corners cut at 11px: the prototype's ratified override of the
+  // "chamfer one or two corners" rule (docs/design/prototype/README.md).
+  --sc-cut-size: 11px;
+  --sc-cut: polygon(
+    var(--sc-cut-size) 0,
+    calc(100% - var(--sc-cut-size)) 0,
+    100% var(--sc-cut-size),
+    100% calc(100% - var(--sc-cut-size)),
+    calc(100% - var(--sc-cut-size)) 100%,
+    var(--sc-cut-size) 100%,
+    0 calc(100% - var(--sc-cut-size)),
+    0 var(--sc-cut-size)
+  );
+  --sc-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --sc-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--sc-surface);
+  color: var(--sc-on-surface);
+  font-family: var(--sc-font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+@keyframes sc-shimmer {
+  from {
+    background-position: -100% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes sc-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// Opacity-only fade — `to` is intentionally omitted so each element lands at its
+// own resting opacity (used by the co-op deck layers, which have different
+// opacities and their own transform).
+@keyframes sc-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sc-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sc-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// --- Hex avatar (§ Shapes) ----------------------------------------------------
+.hex {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--hex-size);
+  height: var(--hex-size);
+  background: var(--sc-primary-strong);
+  clip-path: var(--sc-hex);
+}
+
+.hex__face {
+  display: grid;
+  place-items: center;
+  width: var(--hex-face);
+  height: var(--hex-face);
+  background: var(--sc-surface-container-high);
+  color: var(--sc-primary-bright);
+  clip-path: var(--sc-hex);
+  font-weight: 700;
+  font-size: var(--hex-type);
+  line-height: 1;
+}
+
+.hex--24 {
+  --hex-size: 24px;
+  --hex-face: 21px;
+  --hex-type: 0.56rem;
+}
+.hex--28 {
+  --hex-size: 28px;
+  --hex-face: 25px;
+  --hex-type: 0.6rem;
+}
+.hex--32 {
+  --hex-size: 32px;
+  --hex-face: 29px;
+  --hex-type: 0.64rem;
+}
+.hex--40 {
+  --hex-size: 40px;
+  --hex-face: 36px;
+  --hex-type: 0.72rem;
+}
+
+// --- Buttons (§ Components > Buttons) -----------------------------------------
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sc-xs);
+  height: var(--sc-target);
+  padding: 0 var(--sc-md);
+  border: 1px solid transparent;
+  border-radius: var(--sc-r-sm);
+  font-family: var(--sc-font-body);
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background 120ms var(--sc-ease-in-out),
+    border-color 120ms var(--sc-ease-in-out),
+    color 120ms var(--sc-ease-in-out),
+    box-shadow 120ms var(--sc-ease-in-out);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.btn--primary {
+  background: var(--sc-primary);
+  color: var(--sc-surface-void);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--sc-primary-strong);
+  box-shadow: var(--sc-glow-gold);
+}
+
+.btn--primary:active:not(:disabled) {
+  background: var(--sc-primary-deep);
+}
+
+.btn--primary:disabled {
+  background: var(--sc-surface-container-high);
+  color: var(--sc-on-surface-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+// Posted is a resting state, not an action — quiet success, no gold, not clickable.
+.btn--posted {
+  background: var(--sc-success-surface);
+  color: var(--sc-success-bright);
+  cursor: default;
+}
+
+.btn--secondary {
+  background: var(--sc-surface);
+  border-color: var(--sc-outline-strong);
+  color: var(--sc-on-surface);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  border-color: var(--sc-on-surface-muted);
+}
+
+// Outline buttons go disabled inside the delete popover (Cancel, while the
+// request is in flight) — without this they look and click exactly like the
+// live control.
+.btn--secondary:disabled {
+  color: var(--sc-on-surface-disabled);
+  border-color: var(--sc-outline);
+  cursor: not-allowed;
+}
+
+// Destructive is text-only at rest (§ Components > Buttons) so it never competes
+// with the Post CTA; the fill is the hover state, and `.is-filled` wears it at
+// rest for the confirm button inside the popover (the heavier commit).
+.btn--danger {
+  background: transparent;
+  border-color: transparent;
+  color: var(--sc-error-bright);
+}
+
+.btn--danger:hover:not(:disabled),
+.btn--danger.is-filled {
+  background: var(--sc-error-surface);
+}
+
+// Both :disabled rules sit AFTER .is-filled deliberately: they tie on
+// specificity (0,2,0), so source order decides, and the earlier arrangement let
+// the plain rule blank out the filled confirm mid-delete.
+// Quiet stays quiet — the trigger is text-only at rest, so disabling it must not
+// hand it a fill (it is disabled during every Post, and a grey block would make
+// it the loudest control in the row).
+.btn--danger:disabled {
+  background: transparent;
+  color: var(--sc-on-surface-disabled);
+  cursor: not-allowed;
+}
+
+// The confirm keeps its fill while deleting, dimmed — "Deleting…" is the one
+// moment the user most needs to see the control they just committed to. 0.85
+// (not the usual heavier dim) because at 0.7 the label measures APCA Lc -24.5,
+// under the Lc 30 floor; 0.85 blends to Lc -31.8 and still reads as inert.
+.btn--danger.is-filled:disabled {
+  background: var(--sc-error-surface);
+  color: var(--sc-on-surface-muted);
+  opacity: 0.85;
+  cursor: not-allowed;
+}
+
+// --- Top bar (sticky, 64px — § Layout > Page Structure) -----------------------
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: var(--sc-md);
+  padding: 0 var(--sc-md);
+  background: var(--sc-surface-container);
+  border-bottom: 1px solid var(--sc-outline);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-xs);
+}
+
+// White wordmark beside the gold hex mark — one gold moment per view (§ Do's and Don'ts).
+.wordmark {
+  font-family: var(--sc-font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sc-on-surface);
+}
+
+.topbar__spacer {
+  flex: 1;
+}
+
+.topbar__user {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-sm);
+}
+
+// Phone keeps the avatar only (a long gamertag would crowd the wordmark).
+.topbar__gamertag {
+  display: none;
+  font-size: 0.875rem;
+  color: var(--sc-on-surface-secondary);
+}
+
+@media (min-width: 640px) {
+  .topbar__gamertag {
+    display: inline;
+  }
+}
+
+// --- Page ---------------------------------------------------------------------
+.page {
+  max-width: var(--sc-content-max);
+  margin: 0 auto;
+  padding: var(--sc-lg) var(--sc-md) var(--sc-xxl);
+}
+
+.page__title {
+  font-family: var(--sc-font-display);
+  font-weight: 600;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.page__subhead {
+  color: var(--sc-on-surface-muted);
+  margin: var(--sc-xxs) 0 var(--sc-lg);
+  font-size: 0.875rem;
+}
+
+.state {
+  padding: var(--sc-xxl) 0;
+  text-align: center;
+}
+
+.state__msg {
+  color: var(--sc-on-surface-secondary);
+  font-size: 1.125rem;
+  margin: 0 0 var(--sc-md);
+}
+
+// --- Feed grid (§ Layout > Breakpoints) ---------------------------------------
+.feed {
+  display: grid;
+  // minmax(0, 1fr), not a bare 1fr: `1fr` is minmax(auto, 1fr), so the column
+  // can never shrink below the cards' min-content width — and a nowrap,
+  // ellipsized title has a min-content of its full text. On phones that pinned
+  // the column at 536px inside a 343px page and the whole feed scrolled
+  // sideways (measured 2026-09-08 at 320/375/430). The ≥768 rules already use
+  // minmax(0, 1fr); this makes the single-column base match.
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sc-sm);
+}
+
+.card-wrap {
+  position: relative;
+  // Base above siblings; the hovered card drops BELOW them (glow rule) so its
+  // glow paints under the other cards, the way the raised filter bar sits over
+  // the feed.
+  z-index: 1;
+  // The entrance animation lives on .card, not here — the wrap's `animation` is
+  // the hover glow pulse, and having both here made mouse-out revert to the
+  // entrance and replay its fade-in-from-dark. `transition: filter` eases the
+  // glow away on mouse-out instead of snapping.
+  transition: filter 220ms var(--sc-ease-out);
+}
+
+// The chamfer clips outline as well as box-shadow, so the focus ring rides the
+// unclipped wrapper.
+.card-wrap:has(:focus-visible) {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.card {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: var(--sc-surface-container);
+  border: 1px solid var(--sc-outline);
+  clip-path: var(--sc-cut);
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  // Staggered entrance (§ Motion > Rules) — moved here off .card-wrap so the
+  // wrap's `animation` is free for the hover glow pulse. Delay inherited from the
+  // wrap via --sc-card-delay (SkeletonCard sets none → 0ms).
+  animation: sc-card-in 200ms var(--sc-ease-out) var(--sc-card-delay, 0ms) backwards;
+  transition:
+    transform 200ms var(--sc-ease-out),
+    background 200ms var(--sc-ease-out),
+    filter 200ms var(--sc-ease-out);
+}
+
+// Hover lift. The glow lives on the .card-wrap (below), not here: the card's own
+// `overflow: hidden` swallows a drop-shadow applied to it, and the chamfer would
+// slice a box-shadow square (O3). The wrap has neither, and its alpha is the
+// chamfered card, so a drop-shadow on it hugs the cut silhouette.
+.card:hover,
+.card:focus-visible {
+  background: var(--sc-surface-container-high);
+  transform: translateY(-2px);
+}
+
+.card:focus-visible {
+  outline: none;
+}
+
+// The chamfer clips the rectangular border off the four cut edges, so this
+// overlay strokes each diagonal. `inset: -1px` spans the border box — tied to the
+// 1px border — so the diagonal meets the straight sides; from the padding box it
+// floats a pixel inside them.
+.card::after,
+.deck::after {
+  --sc-cut-stroke: transparent calc(50% - 0.5px),
+    var(--sc-outline) calc(50% - 0.5px) calc(50% + 1px), transparent calc(50% + 1px);
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom right, var(--sc-cut-stroke)) top left /
+      var(--sc-cut-size) var(--sc-cut-size) no-repeat,
+    linear-gradient(to bottom left, var(--sc-cut-stroke)) top right /
+      var(--sc-cut-size) var(--sc-cut-size) no-repeat,
+    linear-gradient(to top right, var(--sc-cut-stroke)) bottom left /
+      var(--sc-cut-size) var(--sc-cut-size) no-repeat,
+    linear-gradient(to top left, var(--sc-cut-stroke)) bottom right /
+      var(--sc-cut-size) var(--sc-cut-size) no-repeat;
+}
+
+// --- Co-op "deck" card (G4) ---------------------------------------------------
+// A co-op card sits on a faked stack of two offset layers (DESIGN.md § co-op
+// signature). They're siblings, not pseudo-elements, so each can carry the same
+// chamfer clip-path as the card; document order (layers first, positioned button
+// last) paints them behind it. They peek out top-right past the card, so the
+// wrapper must not clip them (overflow stays visible) and the feed gap absorbs
+// the 14px offset. Decorative + click-through.
+.deck {
+  position: absolute;
+  inset: 0;
+  background: var(--sc-surface-container-high);
+  border: 1px solid var(--sc-outline);
+  clip-path: var(--sc-cut);
+  pointer-events: none;
+  // Fade in with the card's staggered entrance (peer review) — sc-card-in lives
+  // on .card, so without this the decks would pop in fully-formed while the card
+  // is still invisible during its delay. Opacity-only (sc-card-in's translate
+  // would fight the deck's offset transform); `to` is each layer's own opacity
+  // (deck-a 1, deck-b .55), so the fade lands at the right value.
+  animation: sc-fade-in 200ms var(--sc-ease-out) var(--sc-card-delay, 0ms) backwards;
+}
+
+.deck-a {
+  transform: translate(7px, -7px);
+}
+
+.deck-b {
+  transform: translate(14px, -14px);
+  opacity: 0.55;
+}
+
+// Keep the real card above its deck layers regardless of paint order.
+.card-wrap.is-coop .card {
+  z-index: 1;
+}
+
+// Hover glow — every card (Devon, 2026-08-23): a stacked teal `drop-shadow` on
+// the .card-wrap (see the .card:hover note on why the wrap, not the card). Tight
+// bright rim + wide soft halo make a bright-but-soft bloom that follows the
+// chamfer (GL3/GL4); large on purpose, it may reach the next card (Devon: fine).
+// `z-index: 0` drops the hovered wrap below its siblings so the glow paints UNDER
+// the other cards. It pulses slowly (GL5); the @keyframes carries its own filter,
+// overriding the static one while animating — the static value is the
+// reduced-motion fallback below.
+.card-wrap:hover,
+.card-wrap:focus-within {
+  z-index: 0;
+  filter:
+    drop-shadow(0 0 2px rgba(56, 175, 255, 1))
+    drop-shadow(0 0 12px rgba(56, 175, 255, 0.7))
+    drop-shadow(0 0 30px rgba(56, 175, 255, 0.5));
+  animation: sc-card-glow 7800ms var(--sc-ease-in-out) infinite;
+}
+
+@keyframes sc-card-glow {
+  0%,
+  100% {
+    filter:
+      drop-shadow(0 0 2px rgba(56, 175, 255, 1))
+      drop-shadow(0 0 11px rgba(56, 175, 255, 0.6))
+      drop-shadow(0 0 26px rgba(56, 175, 255, 0.4));
+  }
+  50% {
+    filter:
+      drop-shadow(0 0 3px rgba(56, 175, 255, 1))
+      drop-shadow(0 0 17px rgba(56, 175, 255, 0.85))
+      drop-shadow(0 0 42px rgba(56, 175, 255, 0.6));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-wrap:hover,
+  .card-wrap:focus-within {
+    animation: none;
+  }
+}
+
+.card__thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--sc-surface-void);
+}
+
+.card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.card__game {
+  position: absolute;
+  top: var(--sc-xs);
+  left: var(--sc-xs);
+  font-family: var(--sc-font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sc-on-surface-secondary);
+  background: rgba(0, 4, 17, 0.72);
+  border: 1px solid var(--sc-primary-hairline);
+  padding: 2px var(--sc-xs);
+  border-radius: var(--sc-r-full);
+}
+
+// C8/R9 same-moment badge — teal (§ Colors: co-op is always secondary/teal,
+// never the gold primary) so it reads distinctly from the game chip beside it.
+.card__coop {
+  position: absolute;
+  top: var(--sc-xs);
+  right: var(--sc-xs);
+  font-family: var(--sc-font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sc-secondary-bright);
+  background: rgba(0, 4, 17, 0.72);
+  border: 1px solid var(--sc-secondary-deep);
+  padding: 2px var(--sc-xs);
+  border-radius: var(--sc-r-full);
+}
+
+.card__duration {
+  position: absolute;
+  bottom: var(--sc-xs);
+  right: var(--sc-xs);
+  font-family: var(--sc-font-mono);
+  font-size: 0.75rem;
+  color: var(--sc-on-surface);
+  background: var(--sc-surface-void);
+  padding: 2px var(--sc-xxs);
+  border-radius: var(--sc-r-full);
+}
+
+.card__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 200ms var(--sc-ease-out),
+    transform 200ms var(--sc-ease-out);
+}
+
+.card:hover .card__play,
+.card:focus-visible .card__play {
+  opacity: 1;
+  transform: none;
+}
+
+.card__play > span {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--sc-r-full);
+  background: rgba(0, 4, 17, 0.55);
+  border: 1px solid var(--sc-outline-strong);
+  color: var(--sc-on-surface);
+}
+
+.card__body {
+  padding: var(--sc-sm);
+}
+
+.card__ttl {
+  font-family: var(--sc-font-body);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.3;
+  margin: 0 0 var(--sc-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-xs);
+  min-width: 0;
+}
+
+.card__meta-t {
+  font-size: 0.875rem;
+  color: var(--sc-on-surface-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card__time {
+  font-family: var(--sc-font-mono);
+  font-size: 0.75rem;
+  color: var(--sc-on-surface-muted);
+  margin-top: var(--sc-xs);
+}
+
+// --- Filter bar (§ Filter Chips, R7) -------------------------------------------
+// Raised above the feed so a top-row co-op card's hover glow paints BEHIND the
+// filter controls, not over them (GL1) — the feed's card-wraps sit at the page's
+// base stacking level (each isolates its own glow), and this wins over them.
+.filter-bar {
+  position: relative;
+  z-index: 2;
+}
+
+// Top row: search + (mobile Filter button) + Recent/By-game toggle.
+.filter-bar__top {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-sm);
+  flex-wrap: wrap;
+  margin-bottom: var(--sc-md);
+}
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 220px;
+  max-width: 460px;
+}
+
+.search svg {
+  position: absolute;
+  left: var(--sc-sm);
+  color: var(--sc-on-surface-muted);
+  pointer-events: none;
+}
+
+.search__input {
+  width: 100%;
+  height: var(--sc-target);
+  background: var(--sc-surface-container-high);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-sm);
+  color: var(--sc-on-surface);
+  font-family: var(--sc-font-body);
+  font-size: 0.875rem;
+  padding: 0 var(--sc-md) 0 36px;
+}
+
+.search__input::placeholder {
+  color: var(--sc-on-surface-faint);
+}
+
+.search__input:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+// Recent / By-game grouping toggle (G10) — a segmented pill, pushed to the row's
+// right edge on desktop.
+.group-toggle {
+  margin-left: auto;
+  display: flex;
+  background: var(--sc-surface-container-high);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-full);
+  padding: 2px;
+}
+
+.group-toggle button {
+  height: 28px;
+  padding: 0 var(--sc-md);
+  border: 0;
+  background: none;
+  border-radius: var(--sc-r-full);
+  color: var(--sc-on-surface-muted);
+  font-family: var(--sc-font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.group-toggle button.on {
+  background: var(--sc-surface-container-highest);
+  color: var(--sc-primary-bright);
+}
+
+.group-toggle button:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+// Mobile-only trigger that collapses the controls into a Sheet (G12). Hidden on
+// desktop (the 768 block); the controls row shows there instead.
+.filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sc-xs);
+  height: var(--sc-target);
+  padding: 0 var(--sc-md);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-sm);
+  background: var(--sc-surface-container-high);
+  color: var(--sc-on-surface-secondary);
+  font-family: var(--sc-font-body);
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.filter-btn__n {
+  color: var(--sc-primary-bright);
+  font-size: 0.75rem;
+}
+
+.filter-btn__chev {
+  margin-left: auto;
+  font-size: 0.7rem;
+  transition: transform 200ms var(--sc-ease-out);
+}
+
+.filter-btn.open .filter-btn__chev {
+  transform: rotate(180deg);
+}
+
+// The controls row (Game / User / Tags / date / clear). Base = mobile: hidden
+// until the Filter button opens it as a Sheet. The 768 block makes it an
+// always-visible wrapping row and hides the Filter button (G12).
+.filter-controls {
+  display: none;
+  flex-direction: column;
+  gap: var(--sc-md);
+  margin-bottom: var(--sc-lg);
+}
+
+.filter-controls.is-open {
+  display: flex;
+  background: var(--sc-surface-container);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-md);
+  padding: var(--sc-md);
+
+  // Popover.Root renders no wrapper, so the trigger is a direct column child
+  // and would otherwise stretch to the sheet width.
+  .tag-trigger {
+    align-self: flex-start;
+  }
+}
+
+// A labelled filter group (G11): the visible GAME / USER label above its chips.
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-xs);
+}
+
+.fg-label {
+  font-family: var(--sc-font-display);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sc-on-surface-muted);
+}
+
+.chip-group {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-xs);
+  flex-wrap: wrap;
+}
+
+// filter-chip / filter-chip-active (DESIGN.md § Component Tokens > Filters).
+.chip {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 var(--sc-sm);
+  border-radius: var(--sc-r-full);
+  background: var(--sc-surface-container-high);
+  color: var(--sc-on-surface-secondary);
+  font-family: var(--sc-font-body);
+  font-size: 0.875rem;
+  border: 1px solid var(--sc-outline);
+  cursor: pointer;
+  transition:
+    border-color 120ms var(--sc-ease-in-out),
+    color 120ms var(--sc-ease-in-out);
+}
+
+.chip:hover {
+  border-color: var(--sc-primary-bright);
+  color: var(--sc-on-surface);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+// Active: primary border + primary-bright text, same fill — not a full gold
+// fill (§ Do's and Don'ts keeps gold rare). Hover lightens that gold; it must
+// not fall through to the unselected hover, which would paint a blue border
+// and white text over the selection.
+.chip--active {
+  border-color: var(--sc-primary);
+  color: var(--sc-primary-bright);
+}
+
+.chip--active:hover {
+  border-color: var(--sc-primary-bright);
+  color: var(--sc-primary-bright);
+}
+
+.chip__cover {
+  width: 22px;
+  height: 13px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  display: block;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.chip__tile {
+  width: 22px;
+  height: 13px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  font-family: var(--sc-font-display);
+  font-weight: 700;
+  font-size: 0.5rem;
+  color: var(--sc-on-surface);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.date-range {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sc-xs);
+}
+
+.date-range__input {
+  height: 32px;
+  background: var(--sc-surface-container-high);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-sm);
+  // Empty date text is the browser's mm/dd/yyyy, painted in `color`, so it
+  // has to be the faint placeholder tone. A chosen date sets the value
+  // attribute and switches to the body text color.
+  color: var(--sc-on-surface-faint);
+  font-family: var(--sc-font-body);
+  font-size: 0.875rem;
+  padding: 0 var(--sc-sm);
+  // Keeps the native date-picker glyph (calendar icon, spinner) legible
+  // against the dark fill — without it the browser paints them for light UI.
+  color-scheme: dark;
+}
+
+.date-range__input:not([value=""]) {
+  color: var(--sc-on-surface);
+}
+
+.date-range__input:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.date-range__sep {
+  color: var(--sc-on-surface-faint);
+}
+
+// Ghost button — ratified for "Clear filters" (§ Filter Chips).
+.filters__clear {
+  height: 32px;
+  padding: 0 var(--sc-sm);
+  border: 0;
+  background: none;
+  color: var(--sc-on-surface-muted);
+  font-family: var(--sc-font-body);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.filters__clear:hover {
+  color: var(--sc-on-surface);
+}
+
+// The clip view's Edit link goes disabled while an edit request runs (ClipDetail).
+.filters__clear:disabled {
+  color: var(--sc-on-surface-disabled);
+  cursor: not-allowed;
+}
+
+.filters__clear:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+// --- Tags multi-select filter (G9) --------------------------------------------
+.tag-trigger {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sc-xs);
+  padding: 0 var(--sc-sm);
+  border-radius: var(--sc-r-full);
+  background: var(--sc-surface-container-high);
+  border: 1px solid var(--sc-outline);
+  color: var(--sc-on-surface-secondary);
+  font-family: var(--sc-font-body);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.tag-trigger:hover {
+  border-color: var(--sc-primary-bright);
+  color: var(--sc-on-surface);
+}
+
+// Active (has a selection) — primary accent, matching the chips.
+.tag-trigger.has {
+  border-color: var(--sc-primary);
+  color: var(--sc-primary-bright);
+}
+
+.tag-trigger.has:hover {
+  border-color: var(--sc-primary-bright);
+  color: var(--sc-primary-bright);
+}
+
+.tag-trigger:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.tag-trigger__n {
+  font-family: var(--sc-font-mono);
+  font-size: 0.72rem;
+  color: var(--sc-primary);
+}
+
+.tag-trigger__chev {
+  font-size: 0.7rem;
+  transition: transform 200ms var(--sc-ease-out);
+}
+
+.tag-trigger.open .tag-trigger__chev {
+  transform: rotate(180deg);
+}
+
+.tag-panel {
+  min-width: 200px;
+  // Cap the height and scroll — a long tag union would otherwise run off the
+  // viewport with no way to reach the lower options (peer review).
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--sc-surface-container-highest);
+  border: 1px solid var(--sc-outline-strong);
+  border-radius: var(--sc-r-md);
+  padding: var(--sc-xxs);
+  box-shadow: var(--sc-shadow-overlay);
+}
+
+.tag-opt {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-xs);
+  padding: var(--sc-xs) var(--sc-sm);
+  border: 0;
+  background: none;
+  border-radius: var(--sc-r-sm);
+  color: var(--sc-on-surface-secondary);
+  font-family: var(--sc-font-body);
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tag-opt:hover {
+  background: var(--sc-surface-container-high);
+  color: var(--sc-on-surface);
+}
+
+.tag-opt:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.tag-opt-on {
+  color: var(--sc-primary-bright);
+}
+
+.tag-opt__check {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  border: 1px solid var(--sc-outline-strong);
+  color: var(--sc-surface-void);
+}
+
+// The indicator is a grid item, so the browser blockifies it and sizes it to
+// the row's line box (~22px) instead of the 12px mark. That shoves the tick
+// down out of the square.
+.tag-opt__check > span {
+  display: flex;
+  line-height: 0;
+}
+
+.tag-opt__check svg {
+  display: block;
+}
+
+.tag-opt-on .tag-opt__check {
+  background: var(--sc-primary);
+  border-color: var(--sc-primary);
+}
+
+// --- By-game feed sections (G10) ----------------------------------------------
+.feed-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-xl);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-md);
+  margin-bottom: var(--sc-md);
+}
+
+.cover-banner {
+  width: 200px;
+  aspect-ratio: 21 / 9;
+  flex: 0 0 auto;
+  border-radius: var(--sc-r-md);
+  border: 1px solid var(--sc-outline-strong);
+  overflow: hidden;
+  display: block;
+}
+
+.cover-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cover-banner--tile {
+  display: grid;
+  place-items: center;
+  font-family: var(--sc-font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--sc-on-surface);
+}
+
+.section-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.section-name {
+  font-family: var(--sc-font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.section-count {
+  font-family: var(--sc-font-mono);
+  font-size: 0.8rem;
+  color: var(--sc-on-surface-muted);
+}
+
+// --- Tags (C6b) -----------------------------------------------------------------
+.tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sc-xxs);
+  margin: var(--sc-xs) 0;
+}
+
+.tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--sc-on-surface-secondary);
+  background: var(--sc-surface-container-high);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-full);
+  padding: 2px var(--sc-xs);
+  line-height: 1.4;
+}
+
+// A user tag in edit mode (C7). Detection tags render read-only — ai_tags is
+// detection-owned — so this modifier only applies to user tags.
+.tag-pill--removable {
+  padding-right: 2px;
+}
+
+.tag-pill__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: var(--sc-r-full);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.tag-pill__remove:hover {
+  background: var(--sc-surface-container);
+  color: var(--sc-on-surface);
+}
+
+// --- Loading skeletons (§ Design Voice > Loading States) ----------------------
+.card--skeleton {
+  cursor: default;
+}
+
+.skel {
+  background-color: var(--sc-surface-container-high);
+  background-image: linear-gradient(90deg, transparent, rgba(241, 244, 246, 0.05), transparent);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: sc-shimmer 1.4s linear infinite;
+}
+
+.skel--line {
+  height: 12px;
+  border-radius: var(--sc-r-sm);
+  margin-bottom: var(--sc-xs);
+}
+
+.skel--ttl {
+  width: 72%;
+}
+.skel--meta {
+  width: 48%;
+}
+.skel--time {
+  width: 30%;
+  margin-bottom: 0;
+}
+
+// --- Clip view (modal — § Layout > Clip Detail) -------------------------------
+.cv {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: start center;
+  padding: 0;
+  overflow: auto;
+  background: rgba(0, 4, 17, 0.74);
+}
+
+.cv__panel {
+  width: 100%;
+  min-height: 100%;
+  background: var(--sc-surface-container);
+  animation: sc-dialog-in 300ms var(--sc-ease-out);
+}
+
+// The dialog takes focus on open so the keyboard lands inside it; the ring belongs
+// on the controls, not the container.
+.cv__panel:focus {
+  outline: none;
+}
+
+// The modal body grid. One column normally (just the player/meta column, wrapped
+// in .cv__main); two columns at `lg` when this clip has a co-op rail (G3) — see
+// the 1024 block. CoopRail returns null for a solo clip, so `.cv__rail` is simply
+// absent and the grid stays single-column.
+.cv__grid {
+  display: grid;
+  gap: var(--sc-lg);
+}
+
+.cv__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sc-sm);
+  padding: var(--sc-xs) var(--sc-md);
+}
+
+.cv__label {
+  font-family: var(--sc-font-display);
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sc-on-surface-muted);
+}
+
+.cv__close {
+  width: var(--sc-target);
+  height: var(--sc-target);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--sc-r-sm);
+  background: none;
+  color: var(--sc-on-surface-secondary);
+  cursor: pointer;
+  transition:
+    color 120ms var(--sc-ease-in-out),
+    background 120ms var(--sc-ease-in-out);
+}
+
+.cv__close:hover {
+  color: var(--sc-on-surface);
+  background: var(--sc-surface-container-high);
+}
+
+.cv__close:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.cv__head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-xs);
+}
+
+// "Full page" chip in the modal header (G8) — a bordered icon+label control,
+// distinct from the plain-text quicklink it replaced.
+.cv-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sc-xxs);
+  height: 32px;
+  padding: 0 var(--sc-sm);
+  border: 1px solid var(--sc-outline-strong);
+  border-radius: var(--sc-r-full);
+  background: none;
+  color: var(--sc-on-surface-secondary);
+  font-family: var(--sc-font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color 120ms var(--sc-ease-in-out),
+    border-color 120ms var(--sc-ease-in-out);
+}
+
+.cv-expand:hover {
+  color: var(--sc-on-surface);
+  border-color: var(--sc-on-surface-muted);
+}
+
+.cv-expand:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.cv__frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--sc-surface-void);
+  overflow: hidden;
+}
+
+.cv__player {
+  position: absolute;
+  inset: 0;
+  display: block;
+  isolation: isolate;
+  color: var(--sc-on-surface);
+  outline: none;
+}
+
+.cv__player video {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.cv__player:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: -2px;
+}
+
+.vbig {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.vbig__hit {
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border-radius: var(--sc-r-full);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--sc-surface-void) 55%, transparent);
+  border: 1px solid var(--sc-outline-strong);
+  color: var(--sc-on-surface);
+  transform: scale(1);
+  transition: transform 200ms var(--sc-ease-out);
+}
+
+.vbig__hit:hover {
+  transform: scale(1.06);
+}
+
+.vbig__hit:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.cv__chrome {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.vscrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: 46%;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--sc-surface-void) 94%, transparent) 0%,
+    color-mix(in srgb, var(--sc-surface-void) 78%, transparent) 32%,
+    color-mix(in srgb, var(--sc-surface-void) 36%, transparent) 68%,
+    color-mix(in srgb, var(--sc-surface-void) 0%, transparent) 100%
+  );
+  opacity: 0.7;
+  transition: opacity 250ms var(--sc-ease-in-out);
+}
+
+.vctrls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--sc-sm);
+  padding: 13px 15px 18px;
+  background: none;
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 150ms var(--sc-ease-in-out);
+}
+
+.cv__player.is-controls-hidden .vscrim {
+  opacity: 0;
+}
+
+.cv__player.is-controls-hidden .vctrls {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vicon {
+  position: relative;
+  width: var(--sc-target);
+  height: var(--sc-target);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: var(--sc-r-sm);
+  background: none;
+  color: var(--sc-on-surface-secondary);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 120ms var(--sc-ease-in-out);
+}
+
+.vicon:hover {
+  color: var(--sc-on-surface);
+}
+
+a.vicon:visited {
+  color: var(--sc-on-surface-secondary);
+}
+
+a.vicon:visited:hover {
+  color: var(--sc-on-surface);
+}
+
+.vicon:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.vdl {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.vdl__menu {
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--sc-surface-container-highest);
+  border: 1px solid var(--sc-outline-strong);
+  border-radius: var(--sc-r-md);
+  padding: var(--sc-xxs);
+  box-shadow: var(--sc-shadow-overlay);
+}
+
+.ui-positioner {
+  z-index: 40;
+}
+
+.vdl__opt {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--sc-target);
+  padding: var(--sc-xs) var(--sc-sm);
+  border: 0;
+  border-radius: var(--sc-r-sm);
+  background: none;
+  color: var(--sc-on-surface);
+  font-family: var(--sc-font-body);
+  font-size: 0.875rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.vdl__opt:visited {
+  color: var(--sc-on-surface);
+}
+
+.vdl__opt:hover {
+  background: var(--sc-surface-container-high);
+}
+
+.vdl__opt:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.vdl__hint {
+  font-size: 0.75rem;
+  color: var(--sc-on-surface-secondary);
+}
+
+.vtime {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-family: var(--sc-font-mono);
+  font-size: 0.875rem;
+  color: var(--sc-on-surface);
+  font-feature-settings: "tnum" 1;
+}
+
+.vscrub {
+  position: relative;
+  flex: 1 1 auto;
+  height: 24px;
+  min-width: 0;
+  cursor: pointer;
+  outline: none;
+}
+
+.vtrack,
+.vbuf,
+.vprog {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: var(--sc-r-full);
+}
+
+.vtrack {
+  right: 0;
+  background: var(--sc-outline);
+}
+
+.vbuf {
+  background: var(--sc-outline-strong);
+}
+
+.vprog {
+  background: var(--sc-primary);
+}
+
+.vknob {
+  position: absolute;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  background: var(--sc-primary);
+  clip-path: var(--sc-hex);
+  transform: translate(-50%, -50%) scale(1);
+  filter: drop-shadow(var(--sc-glow-gold));
+  transition: transform 120ms var(--sc-ease-in-out);
+}
+
+.vknob.is-grabbing {
+  transform: translate(-50%, -50%) scale(1.2);
+}
+
+.vscrub:focus-visible .vknob {
+  filter: drop-shadow(var(--sc-glow-gold)) drop-shadow(var(--sc-glow-teal));
+}
+
+.vtip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: var(--sc-r-sm);
+  border: 1px solid var(--sc-outline-strong);
+  background: var(--sc-surface-void);
+  color: var(--sc-on-surface);
+  pointer-events: none;
+  white-space: nowrap;
+  font-family: var(--sc-font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-feature-settings: "tnum" 1;
+}
+
+.vvis {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.cv__player:fullscreen,
+.cv__player:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  aspect-ratio: auto;
+  background: var(--sc-surface-void);
+}
+
+.cv__player:fullscreen video,
+.cv__player:-webkit-full-screen video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+// "N in this fight" chip on the player (G5) — teal like the co-op badge/rail,
+// carrying the sanctioned glow-teal. Over the top-right of the frame.
+.cv__vchip {
+  position: absolute;
+  top: var(--sc-sm);
+  right: var(--sc-sm);
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sc-xxs);
+  font-family: var(--sc-font-display);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--sc-secondary-bright);
+  background: var(--sc-surface-void);
+  padding: 5px var(--sc-sm);
+  border-radius: var(--sc-r-full);
+  box-shadow: var(--sc-glow-teal);
+}
+
+// --- Co-op synced player (coop-synced-player-build-brief.md) -----------------
+// `.cv__frame` normally locks a fixed 16/9 aspect for the single-video
+// VideoPlayer; the synced stage manages its own tile aspect ratios (Side/Stack
+// can run taller than 16:9), so this modifier frees the frame instead.
+.cv__frame--sync {
+  aspect-ratio: auto;
+  overflow: visible;
+}
+
+.cv__sync {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-md);
+}
+
+.cv__sync-stage {
+  position: relative;
+  display: grid;
+  gap: var(--sc-sm);
+}
+
+.cv__sync-stage--side {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.cv__sync-stage--stack {
+  grid-template-columns: 1fr;
+}
+
+// PiP + Focus: EVERY tile stays a direct child of the stage in a stable order —
+// featured vs. inset is a CSS class (`is-fg`) only, never a DOM reparent — so
+// switching the featured tile, the layout, or seeking across a window boundary
+// never remounts a <video> and never resets playback (2026-09-01 fix). The
+// featured tile fills the stage; non-featured tiles are corner insets (PiP) or
+// hidden (Focus, which never unmounts them so their playback survives).
+.cv__sync-stage--pip,
+.cv__sync-stage--focus {
+  display: block;
+}
+
+.cv__sync-stage--pip .cv__sync-tile.is-fg,
+.cv__sync-stage--focus .cv__sync-tile.is-fg {
+  width: 100%;
+}
+
+.cv__sync-stage--focus .cv__sync-tile:not(.is-fg) {
+  display: none;
+}
+
+// Non-featured tiles are bottom-left corner insets at 30% of the stage width —
+// inside the brief's "inset 1/4-1/3, NEVER ~1/8" rule. `--inset-i` (set inline,
+// 0-based among the insets) shifts each additional inset rightward so N>2 tiles
+// don't stack on top of each other.
+.cv__sync-stage--pip .cv__sync-tile:not(.is-fg) {
+  position: absolute;
+  bottom: var(--sc-sm);
+  left: calc(var(--sc-sm) + var(--inset-i, 0) * (30% + var(--sc-xs)));
+  width: 30%;
+  min-width: 160px;
+  z-index: 3;
+  box-shadow: var(--sc-shadow-overlay);
+}
+
+.cv__sync-tile {
+  position: relative;
+  background: var(--sc-surface-void);
+  border: 2px solid var(--sc-outline);
+  border-radius: var(--sc-r-md);
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  // inline-size containment lets the countdown scale with tile width (`cqi`)
+  // without touching the block axis, so aspect-ratio sizing is unaffected.
+  container-type: inline-size;
+}
+
+// Foreground = the audible/big tile, in every layout (not just PiP/Focus) —
+// a consistent gold accent for "this is what you're hearing."
+.cv__sync-tile.is-fg {
+  border-color: var(--sc-primary);
+  box-shadow: var(--sc-glow-gold);
+}
+
+.cv__sync-tile__video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: #000;
+}
+
+// Outside its active window the <video> stays hidden. A decoded frame was
+// rejected 2026-08-31: a frozen frame looks like the angle is already playing.
+// Before the window starts, a still (`.cv__sync-tile__poster`) plus the wait
+// scrim is the waiting state. After the window ends there is no still, so
+// the tile stays black. The identity tag and the "starts m:ss" hint stay above.
+.cv__sync-tile.is-inactive {
+  background: #000;
+}
+.cv__sync-tile.is-inactive .cv__sync-tile__video {
+  opacity: 0;
+}
+
+.cv__sync-tile__poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cv__sync-tag {
+  position: absolute;
+  top: var(--sc-xs);
+  left: var(--sc-xs);
+  z-index: 2;
+  font-family: var(--sc-font-body);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px var(--sc-xs);
+  border-radius: var(--sc-r-full);
+  background: color-mix(in srgb, var(--sc-surface-void) 70%, transparent);
+  color: var(--sc-on-surface);
+  max-width: calc(100% - 40px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cv__sync-tile.is-fg .cv__sync-tag {
+  background: var(--sc-primary);
+  color: var(--sc-surface-void);
+}
+
+.cv__sync-audio {
+  position: absolute;
+  top: var(--sc-xs);
+  right: var(--sc-xs);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--sc-r-full);
+  background: color-mix(in srgb, var(--sc-surface-void) 70%, transparent);
+  color: var(--sc-on-surface-secondary);
+}
+
+.cv__sync-tile__wait {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sc-on-surface-muted);
+  font-family: var(--sc-font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cv__sync-tile__wait.has-poster {
+  background: color-mix(in srgb, var(--sc-surface-void) 70%, transparent);
+  // The muted wait color was chosen for a black tile. On a bright still it
+  // falls under the tag, which already uses on-surface on this same scrim.
+  color: var(--sc-on-surface);
+}
+
+// The 5→1 countdown that replaces "starts m:ss" in the last 5s before a tile's
+// window opens (SyncedPlayer renderTile). Big + centered on the waiting tile
+// (black, or the still under the scrim); scales with tile width via the
+// `.cv__sync-tile` inline-size container.
+.cv__sync-tile__countdown {
+  font-family: var(--sc-font-display);
+  font-size: clamp(1.75rem, 16cqi, 7rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--sc-on-surface);
+  font-feature-settings: "tnum" 1;
+}
+
+// A coop tile with no rendition_url yet (build brief: skip + placeholder).
+.cv__sync-tile__placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sc-on-surface-faint);
+  font-size: 0.8125rem;
+  text-align: center;
+  padding: var(--sc-md);
+}
+
+// --- Shared transport bar --------------------------------------------------
+.cv__sync-bar {
+  background: var(--sc-surface-container);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-md);
+  padding: var(--sc-sm) var(--sc-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-sm);
+}
+
+.cv__sync-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-sm);
+  flex-wrap: wrap;
+}
+
+.cv__sync-lbl {
+  color: var(--sc-on-surface-muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.cv__sync-more > summary {
+  cursor: pointer;
+  list-style: none;
+  width: fit-content;
+  // Block-level flex, not inline-flex. An inline summary sits in a line box,
+  // and opening the panel (which makes <details> a flex container) drops that
+  // strut, so the label jumps.
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cv__sync-more > summary::marker {
+  content: "";
+}
+
+.cv__sync-more__chev {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  display: grid;
+  place-items: center;
+}
+
+.cv__sync-more__chev::before {
+  content: "";
+  display: block;
+  width: 0;
+  height: 0;
+  // Points right, 10px tall. A fixed box around it so the open rotation cannot move the label.
+  border-style: solid;
+  border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent currentColor;
+  transition: transform 200ms var(--sc-ease-out);
+}
+
+.cv__sync-more[open] > summary .cv__sync-more__chev::before {
+  transform: rotate(90deg);
+}
+
+.cv__sync-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cv__sync-more > summary:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.cv__sync-more[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sc-sm);
+}
+
+// Chrome lays the open rows out inside ::details-content, so the flex gap
+// above only separates the summary from that box. The nudge's own border
+// then sits against the layout row; this restores the space above the line.
+.cv__sync-more .cv__nudge {
+  margin-top: var(--sc-sm);
+}
+
+.cv__sync-play {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: var(--sc-target);
+  height: var(--sc-target);
+  border: 0;
+  border-radius: var(--sc-r-sm);
+  background: var(--sc-primary);
+  color: var(--sc-surface-void);
+  cursor: pointer;
+}
+
+.cv__sync-play:hover {
+  background: var(--sc-primary-bright);
+}
+
+.cv__sync-play:disabled {
+  background: var(--sc-surface-container-high);
+  color: var(--sc-on-surface-disabled);
+  cursor: not-allowed;
+}
+
+// Fullscreen toggle for the COMPOSED view — ghost button (not the gold play
+// primary), pushed to the far right of the transport row by the scrubwrap's
+// flex-grow.
+.cv__sync-fs {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: var(--sc-target);
+  height: var(--sc-target);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-sm);
+  background: transparent;
+  color: var(--sc-on-surface);
+  cursor: pointer;
+}
+
+.cv__sync-fs:hover {
+  background: var(--sc-surface-container-high);
+}
+
+.cv__sync-clock {
+  flex: 0 0 auto;
+  font-family: var(--sc-font-mono);
+  font-size: 0.8125rem;
+  color: var(--sc-on-surface);
+  font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+}
+
+.cv__sync-scrubwrap {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+}
+
+.cv__sync-scrub {
+  width: 100%;
+  accent-color: var(--sc-primary);
+}
+
+// One colored segment per tile's active window (build brief: "the scrubber
+// renders each tile's active range as a segment").
+.cv__sync-windows {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 4px;
+  pointer-events: none;
+}
+
+.cv__sync-window {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: var(--sc-r-full);
+  opacity: 0.6;
+}
+
+.cv__sync-window--0 {
+  background: var(--sc-primary);
+}
+
+.cv__sync-window--1 {
+  background: var(--sc-secondary);
+}
+
+.cv__sync-window--2 {
+  background: var(--sc-success);
+}
+
+.cv__sync-window--3 {
+  background: var(--sc-warning);
+}
+
+// --- Segmented controls (foreground audio / layout / nudge target) --------
+// Same visual language as `.group-toggle` (App.tsx's Recent/By-game pill),
+// under the player's own `cv__` namespace per the build brief. ToggleGroup
+// renders a div, so margin: 0 only guards a parent margin.
+.cv__seg {
+  display: inline-flex;
+  min-width: 0;
+  margin: 0;
+  background: var(--sc-surface-container-high);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-full);
+  padding: 2px;
+}
+
+.cv__seg-btn {
+  height: 28px;
+  padding: 0 var(--sc-sm);
+  border: 0;
+  background: none;
+  border-radius: var(--sc-r-full);
+  color: var(--sc-on-surface-muted);
+  font-family: var(--sc-font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cv__seg-btn.is-on {
+  background: var(--sc-surface-container-highest);
+  color: var(--sc-primary-bright);
+}
+
+.cv__seg-btn:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+// --- Manual nudge (Phase 3) -------------------------------------------------
+.cv__nudge {
+  border-top: 1px solid var(--sc-outline);
+  padding-top: var(--sc-sm);
+}
+
+.cv__nudge-btn {
+  height: 28px;
+  padding: 0 var(--sc-sm);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-sm);
+  background: var(--sc-surface-container-high);
+  color: var(--sc-on-surface);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.cv__nudge-btn:hover {
+  border-color: var(--sc-outline-strong);
+}
+
+.cv__nudge-btn:disabled {
+  color: var(--sc-on-surface-disabled);
+  cursor: not-allowed;
+}
+
+.cv__nudge-btn:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.cv__nudge-save {
+  background: var(--sc-primary);
+  color: var(--sc-surface-void);
+  border-color: var(--sc-primary);
+  font-weight: 600;
+}
+
+.cv__nudge-save:hover {
+  background: var(--sc-primary-bright);
+}
+
+.cv__nudge-save:disabled {
+  background: var(--sc-surface-container-high);
+  color: var(--sc-on-surface-disabled);
+  border-color: var(--sc-outline);
+}
+
+.cv__nudge-slider {
+  flex: 1 1 160px;
+  min-width: 120px;
+  accent-color: var(--sc-primary);
+}
+
+.cv__nudge-read {
+  min-width: 64px;
+  text-align: right;
+  font-family: var(--sc-font-mono);
+  font-size: 0.8125rem;
+  color: var(--sc-on-surface-secondary);
+  font-feature-settings: "tnum" 1;
+}
+
+.cv__nudge-error {
+  color: var(--sc-error-bright);
+  font-size: 0.8125rem;
+}
+
+// --- Fullscreen (composed view) --------------------------------------------
+// `requestFullscreen()` targets `.cv__sync`, so the stage AND the transport bar
+// go fullscreen together (native FS on a single <video> tile can't). The stage
+// grows to fill; tiles cap to the available height so the bar stays on-screen
+// and reachable, and each <video>'s object-fit:contain letterboxes within.
+.cv__sync:fullscreen {
+  background: #000;
+  padding: var(--sc-sm);
+  box-sizing: border-box;
+  // Center the (stage + bar) column when the stage doesn't grow to fill — i.e. the
+  // block PiP/Focus stages below, whose height caps to the featured tile. Grid
+  // Stack/Side stages still grow (flex:1 1 auto), so this is a no-op for them.
+  justify-content: center;
+}
+
+.cv__sync:fullscreen .cv__sync-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  // `safe center`: center the tiles while they fit, but fall back to start-alignment
+  // once they overflow — plain `center` pushes the first tile's top ABOVE the scroll
+  // origin where it's unreachable (Stack with 2 full-width 16:9 tiles). justify keeps
+  // the Side columns centered.
+  align-content: safe center;
+  justify-content: center;
+  overflow: auto; // Stack/Side taller than the viewport scroll rather than clip
+}
+
+// PiP/Focus are a block stage with one featured tile: cap the stage to the tile
+// (don't grow to fill) so the tile centers vertically and the PiP inset — pinned to
+// the stage bottom — stays on the tile instead of floating in the void below it on
+// taller-than-16:9 screens.
+.cv__sync:fullscreen .cv__sync-stage--pip,
+.cv__sync:fullscreen .cv__sync-stage--focus {
+  flex: 0 1 auto;
+}
+
+// Stack/Side keep their 16:9 tiles; letting them fill the stage width (and
+// scroll vertically) reads better fullscreen than the height-capped shrink that
+// leaves a big void. PiP/Focus (block stage, single featured tile) keep the cap.
+.cv__sync:fullscreen .cv__sync-stage--stack .cv__sync-tile,
+.cv__sync:fullscreen .cv__sync-stage--side .cv__sync-tile {
+  max-height: none;
+}
+
+.cv__sync:fullscreen .cv__sync-tile {
+  max-height: 100%;
+}
+
+.cv__sync:fullscreen .cv__sync-bar {
+  flex: 0 0 auto;
+}
+
+.cv__meta {
+  padding: var(--sc-md) var(--sc-md) var(--sc-lg);
+}
+
+.cv__ttl {
+  font-family: var(--sc-font-display);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  margin: 0 0 var(--sc-sm);
+}
+
+.cv__sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sc-xs);
+  color: var(--sc-on-surface-secondary);
+  font-size: 0.875rem;
+  margin-bottom: var(--sc-lg);
+}
+
+.cv__sub .tags-row {
+  margin: 0;
+}
+
+.cv__caption {
+  color: var(--sc-on-surface-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  margin: 0 0 var(--sc-sm);
+}
+
+// Same-fight blurb (G5) — one line of co-op context under the meta line.
+.cv__coop-blurb {
+  color: var(--sc-on-surface-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  margin: 0 0 var(--sc-md);
+  max-width: 60ch;
+}
+
+.cv__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sc-sm);
+  flex-wrap: wrap;
+}
+
+// Confirm popover (delete) — anchored to its own trigger by a relative wrapper
+// rather than to .cv__actions, so it can't disturb that row's flex wrapping.
+.cv__confirm-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.cv__confirm {
+  position: absolute;
+  // Opens UPWARD: the action row is the last thing in the panel, so a downward
+  // popover was clipped at the modal's bottom edge (harness, 2026-09-08).
+  bottom: calc(100% + var(--sc-xs));
+  right: 0;
+  // z-dropdown (DESIGN.md § Z-Index Scale), matching .tag-panel; the surface /
+  // radius / shadow are the `popover` token, same as .tag-panel and .vdl__menu.
+  z-index: 40;
+  width: max-content;
+  max-width: min(20rem, 80vw);
+  background: var(--sc-surface-container-highest);
+  border: 1px solid var(--sc-outline-strong);
+  border-radius: var(--sc-r-md);
+  padding: var(--sc-md);
+  box-shadow: var(--sc-shadow-overlay);
+}
+
+.cv__confirm-copy {
+  margin: 0 0 var(--sc-sm);
+  color: var(--sc-on-surface);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.cv__confirm-actions {
+  display: flex;
+  gap: var(--sc-sm);
+}
+
+.cv__note {
+  margin: var(--sc-sm) 0 0;
+  min-height: 1.5rem;
+  font-size: 0.875rem;
+}
+
+.cv__note-error {
+  color: var(--sc-error-bright);
+}
+
+.cv__note-ok {
+  color: var(--sc-on-surface-muted);
+}
+
+// Instruction box (clip-reanalyze) — sits under the action row; the textarea is
+// .cv__caption-input and the buttons are .btn variants, so only spacing lives here.
+.cv__instruct {
+  margin-top: var(--sc-md);
+
+  .cv__caption-input {
+    margin-bottom: var(--sc-xs);
+  }
+}
+
+// The permanence line under the box (a trim cuts the capture PC's original).
+// Secondary, not muted: muted is for metadata (DESIGN.md), and the permanence
+// warning is the box's most consequential line.
+.cv__instruct-hint {
+  margin: 0 0 var(--sc-xs);
+  font-size: 0.875rem;
+  color: var(--sc-on-surface-secondary);
+}
+
+// The trim result line follows "Updated." on the same status line; alone (a
+// done trim on mount) it sits flush with the column.
+.cv__note-ok + .cv__instruct-result {
+  margin-left: var(--sc-xs);
+}
+
+// The in-flight Send: the hex spinner plus the backend's current step ("Pulling
+// 40 frames…"). The label is progress the owner reads, so it keeps secondary text
+// instead of the disabled gray; the gold hex is the loading mark (§ Motion).
+// Same specificity as .btn--secondary:disabled, so it has to come after it.
+.btn--working:disabled {
+  max-width: 100%;
+  color: var(--sc-on-surface-secondary);
+  cursor: progress;
+}
+
+.btn--working .sc-hex-spin {
+  flex: none;
+  color: var(--sc-primary);
+}
+
+// A long step label ellipsizes rather than wrapping the fixed-height button.
+.btn__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-hex-spin {
+  animation: sc-spin 1s linear infinite;
+}
+
+@keyframes sc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// --- Clip detail edit mode (C7 — direction default: any member edits any clip) -
+.cv__quicklinks {
+  display: flex;
+  gap: var(--sc-md);
+  margin: 0 0 var(--sc-sm);
+}
+
+// Shares .cv__ttl's typography (font/size/case); this modifier adds the input chrome.
+.cv__title-input {
+  display: block;
+  width: 100%;
+  background: var(--sc-surface-container-high);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-sm);
+  padding: var(--sc-xxs) var(--sc-xs);
+  color: var(--sc-on-surface);
+  caret-color: var(--sc-on-surface);
+}
+
+.cv__title-input:focus {
+  outline: none;
+  border-color: var(--sc-secondary);
+}
+
+// Shares .cv__caption's typography; this modifier adds the textarea chrome.
+.cv__caption-input {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  background: var(--sc-surface-container-high);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-sm);
+  padding: var(--sc-xs) var(--sc-sm);
+  font-family: inherit;
+  color: var(--sc-on-surface);
+  caret-color: var(--sc-on-surface);
+}
+
+.cv__caption-input::placeholder {
+  color: var(--sc-on-surface-faint);
+}
+
+.cv__caption-input:focus {
+  outline: none;
+  border-color: var(--sc-secondary);
+}
+
+.cv__tags-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sc-xxs);
+  margin: var(--sc-xs) 0;
+}
+
+.cv__tag-input {
+  height: 28px;
+  min-width: 100px;
+  background: var(--sc-surface-container-high);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-full);
+  color: var(--sc-on-surface);
+  font-family: var(--sc-font-body);
+  font-size: 0.8rem;
+  padding: 0 var(--sc-sm);
+}
+
+.cv__tag-input:focus {
+  outline: none;
+  border-color: var(--sc-secondary);
+}
+
+// --- Clip page (standalone /clip/:id — C7, DESIGN.md § Clip Detail) -----------
+// Base (phone–md): player, then metadata, then the co-op rail stacks below —
+// .clip-page__grid is a single column until `lg` (1024, § Breakpoints) turns
+// it into the player + rail two-up. Not the R12 public-share layout: this one
+// keeps the normal .page container and top bar.
+.clip-page__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sc-xxs);
+  border: 0;
+  background: none;
+  color: var(--sc-on-surface-muted);
+  font-family: var(--sc-font-body);
+  font-size: 0.875rem;
+  cursor: pointer;
+  margin-bottom: var(--sc-md);
+}
+
+.clip-page__back:hover {
+  color: var(--sc-on-surface);
+}
+
+.clip-page__back:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.clip-page__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sc-xl);
+}
+
+.clip-page__main .cv__frame {
+  border-radius: var(--sc-r-md);
+}
+
+.clip-page__main .cv__meta {
+  padding: var(--sc-lg) 0 0;
+}
+
+// The co-op rail panel look (border/bg/padding) — shared by the standalone page
+// (the .clip-page__rail grid slot) and the modal (.cv__rail slot). CoopRail
+// always carries this base class; the per-host slot classes only place it in
+// their grid (§ Clip Detail). Extracted from .clip-page__rail (G3) so the modal
+// rail and the page rail read identically.
+.coop-rail-panel {
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-md);
+  background: var(--sc-surface-container);
+  padding: var(--sc-lg);
+}
+
+// C8 rail header — teal, matching the co-op badge's color (§ Colors).
+.coop-rail__header {
+  font-family: var(--sc-font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sc-secondary);
+  margin: 0 0 var(--sc-sm);
+}
+
+// Base–md (§ Layout, DESIGN.md's Clip Detail diagram): the rail sits below the
+// player as a horizontal scroll strip; `lg`+ turns it into the sidebar's
+// vertical list (overridden in the 1024px breakpoint block below).
+.coop-rail {
+  display: flex;
+  flex-direction: row;
+  overflow-x: auto;
+  gap: var(--sc-xs);
+  margin: 0;
+  padding: 0 0 var(--sc-xxs);
+  list-style: none;
+}
+
+.coop-rail > li {
+  flex: none;
+}
+
+.coop-rail__item {
+  display: flex;
+  align-items: flex-start;
+  width: 240px;
+  gap: var(--sc-sm);
+  border: 1px solid var(--sc-outline);
+  border-radius: var(--sc-r-sm);
+  background: var(--sc-surface-container-high);
+  padding: var(--sc-xs);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 150ms var(--sc-ease-out),
+    border-color 150ms var(--sc-ease-out);
+}
+
+.coop-rail__item:hover,
+.coop-rail__item:focus-visible {
+  background: var(--sc-surface-container-highest);
+  border-color: var(--sc-secondary-deep);
+}
+
+.coop-rail__item:focus-visible {
+  outline: 2px solid var(--sc-secondary);
+  outline-offset: 2px;
+}
+
+.coop-rail__thumb {
+  flex: none;
+  width: 72px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--sc-r-sm);
+  overflow: hidden;
+  background: var(--sc-surface-void);
+}
+
+.coop-rail__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.coop-rail__meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coop-rail__title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sc-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coop-rail__user {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--sc-xxs);
+  font-size: 0.75rem;
+  color: var(--sc-on-surface-muted);
+}
+
+.coop-rail__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.coop-rail__offset {
+  font-family: var(--sc-font-mono);
+  font-size: 0.75rem;
+  color: var(--sc-secondary-bright);
+  white-space: nowrap;
+}
+
+// --- Responsive ---------------------------------------------------------------
+// Phone first (rules above); these widen it. Feed columns follow § Breakpoints.
+@media (min-width: 768px) {
+  .topbar {
+    padding: 0 var(--sc-lg);
+  }
+
+  .page {
+    padding: var(--sc-xl) var(--sc-lg) var(--sc-xxl);
+  }
+
+  .page__subhead {
+    margin-bottom: var(--sc-xl);
+  }
+
+  .feed {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sc-lg);
+  }
+
+  // Desktop: the Filter button disappears and the controls become an
+  // always-visible wrapping row (G12) — no Sheet. Group labels sit inline
+  // before their chips.
+  .filter-btn {
+    display: none;
+  }
+
+  // Also match `.is-open` (specificity 0,2,0) — the base sheet rule is that
+  // specific, so without naming it here a sheet left open on mobile keeps its
+  // border/background when the viewport widens to desktop (peer review).
+  .filter-controls,
+  .filter-controls.is-open {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--sc-sm);
+    padding: 0;
+    background: none;
+    border: 0;
+
+    .tag-trigger {
+      align-self: center;
+    }
+  }
+
+  .filter-group {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sc-xs);
+  }
+
+  // Desktop: the modal becomes a floating panel again.
+  .cv {
+    padding: var(--sc-lg);
+  }
+
+  .cv__panel {
+    // The player caps at 960 (§ Layout); the panel is that plus its own padding.
+    max-width: calc(var(--sc-player-max) + var(--sc-lg) * 2);
+    min-height: 0;
+    border: 1px solid var(--sc-outline);
+    border-radius: var(--sc-r-md);
+    padding: var(--sc-lg);
+    box-shadow: var(--sc-shadow-overlay);
+  }
+
+  .cv__head {
+    padding: 0 0 var(--sc-sm);
+  }
+
+  .cv__frame {
+    border-radius: var(--sc-r-md);
+  }
+
+  .cv__meta {
+    padding: var(--sc-lg) 0 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .feed {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  // Player caps at player-max (960); the rail takes the remainder (§ Layout).
+  .clip-page__grid {
+    grid-template-columns: minmax(0, var(--sc-player-max)) minmax(240px, 1fr);
+    align-items: start;
+  }
+
+  // Same two-up in the modal (G3), but only when the clip has a co-op rail —
+  // a solo clip keeps the single-column default from the base .cv__grid rule.
+  .cv__grid:has(.cv__rail) {
+    grid-template-columns: minmax(0, var(--sc-player-max)) minmax(240px, 1fr);
+    align-items: start;
+  }
+
+  // Widen the panel for the rail so the player still reaches player-max and the
+  // rail isn't squeezed. The md block caps a solo modal at player-max + padding;
+  // this override (later + more specific) only applies when the rail is present.
+  .cv__panel:has(.cv__rail) {
+    max-width: var(--sc-content-max);
+  }
+
+  // No same-moment clips -> ClipPage renders no .clip-page__rail at all
+  // (peer review: DESIGN.md's rail is a co-op feature, not a permanent empty
+  // box) -> the player column alone should size to content, not leave a
+  // phantom second-column gap sized for a rail that isn't there.
+  .clip-page__grid:not(:has(.clip-page__rail)) {
+    grid-template-columns: minmax(0, var(--sc-player-max));
+  }
+
+  // The rail becomes the sidebar's vertical list at this width, not a
+  // horizontal scroll strip (that's the base/mobile treatment, above).
+  .coop-rail {
+    flex-direction: column;
+    overflow-x: visible;
+  }
+
+  .coop-rail__item {
+    width: 100%;
+  }
+}
+
+@media (min-width: 1280px) {
+  .topbar,
+  .page {
+    padding-inline: var(--sc-xxl);
+  }
+
+  .feed {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+// Phone: the post CTA takes the row, the way MobileDetail lays it out.
+@media (max-width: 767px) {
+  .cv__actions .btn {
+    flex: 1 1 auto;
+  }
+
+  // The wrapper is the flex item here, so it has to stretch like the buttons do
+  // (its .btn is already 100% of it via the rule above).
+  .cv__confirm-wrap {
+    flex: 1 1 auto;
+  }
+}
+
+// Narrow phones: a right-anchored popover measured off the trigger is far too
+// narrow (its own buttons burst out of it and off-screen), so move the anchor up
+// to the action row — the popover then spans the full row at any wrap position.
+@media (max-width: 479px) {
+  .cv__actions {
+    position: relative;
+  }
+
+  .cv__confirm-wrap {
+    position: static;
+  }
+
+  .cv__confirm {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+  }
+}
+
+// --- Reduced motion (§ Motion > Rules) ----------------------------------------
+// Crossfade instead of translate/scale; keep the loading shimmer (it's progress).
+@media (prefers-reduced-motion: reduce) {
+  .card-wrap,
+  .cv__panel {
+    animation-name: sc-fade-in;
+    animation-duration: 120ms;
+  }
+
+  .card:hover,
+  .card:focus-visible {
+    transform: none;
+  }
+
+  .card__play {
+    transform: none;
+    transition: opacity 120ms linear;
+  }
+
+  .vknob,
+  .vknob.is-grabbing {
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .vbig__hit,
+  .vbig__hit:hover {
+    transform: scale(1);
+  }
+
+  .vbig__hit {
+    transition: none;
+  }
+
+  // The hex spinner keeps spinning: DESIGN.md § Motion > Rules keeps progress
+  // indicators under reduced motion, because a still mark reads as stalled.
+}

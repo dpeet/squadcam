@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node / frontend (Vite + React)
+node_modules/
+dist/
+.vite/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Large media captures — kept local (see docs/reference/video_reference/)
+*.mp4
+*.mov
+*.mkv
+*.jxr
+
+# Dev harness runtime — copy of the PROD DB, media, logs (scripts/dev-harness.sh).
+# Never commit: dev/squadcam.dev.db is real production data.
+/dev/
+*.db
+*.db-wal
+*.db-shm
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+
+# Raw bench outputs stay local (frames and OCR text show players' gamertags); only the write-ups are tracked.
+bench-results/**
+!bench-results/**/
+!bench-results/**/*.md
+
+# Machine-local agent notes (operational facts only; never a real-name key)
+CLAUDE.local.md

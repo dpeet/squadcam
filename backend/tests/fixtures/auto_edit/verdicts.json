@@ -1,0 +1,15 @@
+{
+ "_note": "best_frame_ts of each labeled clip's stored production verdict, read 2026-10-14 from a .backup of the live DB (clips.detection_json); the labels gate feeds these to plan_junk_cut.",
+ "best_frame_ts": {
+  "294": 45.0,
+  "296": 45.1,
+  "302": 3.8,
+  "303": 42.2,
+  "304": 36.8,
+  "305": 19.9,
+  "306": 38.5,
+  "307": 31.2,
+  "308": 18.8,
+  "309": 18.9
+ }
+}

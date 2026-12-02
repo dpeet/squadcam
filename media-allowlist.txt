@@ -1,0 +1,20 @@
+# Allowlist for scripts/leak_scan.py (checked by eye on 2026-12-01).
+# Blank lines and `#` comments are ignored.
+#
+# Two entry formats are accepted:
+#   <64-hex-sha256>  <repo-relative-path>   Allowlists a binary/media blob by SHA-256 content hash.
+#   <repo-relative-path>                    Allowlists a text file to contain embedded `data:...base64,` URIs.
+
+# Tracked HUD template & test fixture PNGs (outside bench-results/)
+75fe52327dafb5f7b454874d03c83d7e8dbbaccac8d66779f3aeac00d722167f  backend/src/squadcam_backend/hud/templates/bf6/customize.png
+64707d65b978097e17297ba9b7f78f7337f96ba6c99970698722f4b3a07e23c3  backend/src/squadcam_backend/hud/templates/bf6/damage_log.png
+7b674a24f30a45151eedc6b61fafaeb8a2d95c2965cfa19e8f2bacac9f6d5909  backend/src/squadcam_backend/hud/templates/bf6/deploy.png
+6b9cf634219103160e0e19d9c2ef7e4d8dde0d0d948411ec9824e92a6111ee3f  backend/src/squadcam_backend/hud/templates/bf6/player_card.png
+db79a5a51f04a685bbf5a86e5f783b5a6fad329fd5f0306484b007b9d6d0b3af  backend/tests/fixtures/hud/banner_162_39.0_squad_wipe.png
+6c7268257fbb06f9a93c22571b5a2687badbb42e1a2b2d544e6217aa24e92996  backend/tests/fixtures/hud/banner_201_39.0_return_to_combat_area.png
+139572f6b86ad24c8dedad1658ab3639ac3afb5714f6bd28ad10fdfde0f136f6  backend/tests/fixtures/hud/banner_294_39.0_last_squad_member_alive.png
+
+# Tracked docs with verified embedded base64 images
+docs/design/explainers/hud-auto-editor.html
+docs/manifest/squadcam-overview.svg
+777cf6b949251d1d7fdd688d5b3727677f6df4c9b781ced6d673c76be6322102  docs/images/feed.png
