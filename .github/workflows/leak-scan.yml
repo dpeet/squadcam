@@ -107,6 +107,10 @@ jobs:
       - name: Sync dependencies
         run: uv sync --frozen
 
+      # The media, ASR and HUD-source tests shell out to ffmpeg/ffprobe, which the runner image lacks.
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Lint (ruff)
         run: uvx ruff check
 
