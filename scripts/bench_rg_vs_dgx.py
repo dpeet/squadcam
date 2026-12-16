@@ -45,8 +45,10 @@ from squadcam_backend.detect import (
     build_messages,
     build_roster_context,
     build_vlm_payload,
+    edit_adapter_on,
     load_prompt,
     sample_frames,
+    verdict_response_format,
 )
 from squadcam_backend.dgx_http import UNATTENDED, bench_session_key, dgx_request
 from squadcam_backend.models import Clip, Game
@@ -107,7 +109,11 @@ def prepare(clip_ids: list[int]) -> None:
             frames = sample_frames(rendition, n, Path(tmp))
             assert frames, f"no frames for clip {clip_id}"
             messages = build_messages(prompt + _REANALYZE_ADAPTER, context, frames, transcript)
-        payload = build_vlm_payload(messages, "__MODEL__", settings)
+        payload = build_vlm_payload(
+            messages, "__MODEL__", settings,
+            response_format=verdict_response_format(
+                edit_adapter=edit_adapter_on(settings, game_name)),
+        )
         path = PAYLOAD_DIR / f"clip_{clip_id}.json"
         path.write_text(json.dumps(payload))
         entry = {

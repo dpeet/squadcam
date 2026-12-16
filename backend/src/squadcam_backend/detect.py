@@ -810,16 +810,23 @@ def _select_model(models: list[dict] | None, settings: Settings) -> tuple[str, s
 
 
 def build_vlm_payload(
-    messages: list[dict], model: str, settings: Settings, max_tokens: int | None = None
+    messages: list[dict],
+    model: str,
+    settings: Settings,
+    max_tokens: int | None = None,
+    response_format: dict | None = None,
 ) -> dict[str, Any]:
     """The `/v1/chat/completions` body call_vlm POSTs. Split out so
     scripts/bench_rg_vs_dgx.py sends exactly what production sends. `max_tokens`
     overrides `detect_max_tokens` for one call (only the edit adapter's verdict call
-    passes it, EDIT_MAX_TOKENS)."""
+    passes it, EDIT_MAX_TOKENS). `response_format` defaults to `json_object`, which a
+    verdict call replaces with `verdict_response_format`; the HUD icon, coop and
+    edit-intent calls aren't verdicts and keep the default."""
     return {
         "model": model,
         "reasoning_effort": "low",  # spike: high effort burns the whole budget -> empty output
-        "response_format": {"type": "json_object"},  # preflight: honored, removes truncation/fences
+        # preflight: json_object is honored and removes truncation/fences
+        "response_format": response_format or {"type": "json_object"},
         "messages": messages,
         "temperature": 0.2,
         "max_tokens": max_tokens or settings.detect_max_tokens,
@@ -836,6 +843,7 @@ def _call_vlm(
     max_tokens: int | None = None,
     component: Component = "detect",
     session_key: str | None = None,
+    response_format: dict | None = None,
 ) -> dict | None:
     """Score via the DGX and return the raw parsed JSON verdict.
 
@@ -850,7 +858,8 @@ def _call_vlm(
     stage's icon calls); a probe that fails under that caller bound, or a POST that
     runs into it, does NOT arm the cooldown, because a short budget expiring says nothing about the DGX being down,
     and a cooldown would push the clip's own detection onto the Gemini fallback.
-    `max_tokens` overrides `detect_max_tokens` for this call (build_vlm_payload).
+    `max_tokens` overrides `detect_max_tokens` for this call, and `response_format`
+    replaces the default `json_object` (build_vlm_payload).
     Every chat POST carries `x-attended: false` (`dgx_http.UNATTENDED`); `session_key`
     (`dgx_http.session_key`) goes out as `x-session-affinity` on the chat POST to a router
     alias only. The models probe gets neither, and no `x-parent-session-id` is sent,
@@ -956,7 +965,7 @@ def _call_vlm(
                 log.warning("call_vlm: DGX swap Slack alert failed", exc_info=True)
 
     url = f"{base}/v1/chat/completions"
-    payload = build_vlm_payload(messages, model, settings, max_tokens)
+    payload = build_vlm_payload(messages, model, settings, max_tokens, response_format)
     # Every chat POST goes to router-next (the DGX base URL), a pinned model included,
     # and it refuses an unmarked one, so x-attended is unconditional.
     headers = {"Content-Type": "application/json", **UNATTENDED}
@@ -1081,13 +1090,15 @@ def call_vlm(
     max_tokens: int | None = None,
     component: Component = "detect",
     session_key: str | None = None,
+    response_format: dict | None = None,
 ) -> dict | None:
     """`_call_vlm` (the DGX call and its full contract), then report the outcome to
     `health.record_dgx`, which DMs the owner when DGX calls start or stop failing."""
     if diag is None:
         diag = {}
     raw = _call_vlm(messages, settings, diag, retry=retry, timeout_s=timeout_s,
-                    max_tokens=max_tokens, component=component, session_key=session_key)
+                    max_tokens=max_tokens, component=component, session_key=session_key,
+                    response_format=response_format)
     health.record_dgx(diag, settings)
     return raw
 
@@ -1550,6 +1561,71 @@ def normalize_edit_proposal(
     }
 
 
+# The verdict's JSON Schema, sent as `response_format` on every DGX verdict call so
+# vLLM enforces the keys while decoding: `json_object` guarantees JSON but not keys,
+# and a verdict once came back without `segments`. It must change together with
+# validate_verdict and the prompts' key lists (test_detect checks both). Properties
+# follow the prompts' order, because a constrained decoder emits them in schema
+# order. `noticed` is battlefield-6.md's scratchpad: offered so grammar decoding
+# doesn't strip it, never required because detect.md doesn't ask for it.
+# `best_frame_ts` is optional because validate_verdict reads its absence as None.
+# Only type/properties/required/items/additionalProperties/enum are used, because a
+# keyword a vLLM structured-output backend doesn't support can 400 every verdict;
+# validate_verdict clamps ranges instead of `minimum`/`maximum`. validate_verdict
+# stays the fallback layer for lanes that don't enforce the schema.
+_VERDICT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "noticed": {"type": "array", "items": {"type": "string"}},
+        "title": {"type": "string"},
+        "auto_post": {"type": "boolean"},
+        "confidence": {"type": "number"},
+        "reason": {"type": "string"},
+        "caption": {"type": "string"},
+        "tags": {"type": "array", "items": {"type": "string"}},
+        "segments": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "start": {"type": "number"},
+                    "end": {"type": "number"},
+                    "text": {"type": "string"},
+                },
+                "required": ["start", "end", "text"],
+                "additionalProperties": False,
+            },
+        },
+        "best_frame_ts": {"type": "number"},
+    },
+    "required": ["title", "auto_post", "confidence", "reason", "caption", "tags", "segments"],
+    "additionalProperties": False,
+}
+# The edit adapter's keys (prompts/edit-adapter.md), appended only when the prompt
+# carries the adapter, because offering them to a bare prompt could make a proposal
+# no one asked for (normalize_edit_proposal reads any of them as one).
+_EDIT_SCHEMA_PROPERTIES: dict[str, Any] = {
+    "story": {"type": "string"},
+    "story_type": {"type": "string", "enum": sorted(_STORY_TYPES)},
+    "keep_start": {"type": "number"},
+    "keep_end": {"type": "number"},
+    "edit_confidence": {"type": "string", "enum": ["sure", "torn"]},
+}
+
+
+def verdict_response_format(*, edit_adapter: bool) -> dict[str, Any]:
+    """The `response_format` for a DGX verdict call whose prompt does (or doesn't)
+    carry the edit adapter."""
+    schema = _VERDICT_SCHEMA
+    if edit_adapter:
+        schema = {
+            **schema,
+            "properties": {**schema["properties"], **_EDIT_SCHEMA_PROPERTIES},
+            "required": [*schema["required"], *_EDIT_SCHEMA_PROPERTIES],
+        }
+    return {"type": "json_schema", "json_schema": {"name": "verdict", "strict": True, "schema": schema}}
+
+
 def validate_verdict(
     raw: dict, *, hud_events: list[dict] | None = None, duration_s: float | None = None
 ) -> dict:
@@ -1982,6 +2058,7 @@ def maybe_rescore(
     settings: Settings,
     max_tokens: int | None = None,
     job_key: str | None = None,
+    response_format: dict | None = None,
 ) -> tuple[dict, dict, dict]:
     """Promote-only second pass for a sub-threshold pass-1 verdict (detection-tuning
     item 2). Returns (final_verdict, final_raw, rescore_meta).
@@ -1993,7 +2070,8 @@ def maybe_rescore(
     verdict's raw; on a promote with empty pass-2 fields the stored title/caption/tags
     fall back to pass 1, so those columns can differ from `final_raw` — pass 1's full
     raw is kept in `rescore.pass1_raw` for the calibration log. `max_tokens` is pass 1's
-    (EDIT_MAX_TOKENS when its prompt carries the edit adapter).
+    (EDIT_MAX_TOKENS when its prompt carries the edit adapter), and so is
+    `response_format` (verdict_response_format for pass 1's prompt).
     """
     threshold = settings.detect_rescore_threshold
     # Skip: feature disabled (threshold 0 or no frame budget), already accepted
@@ -2034,7 +2112,7 @@ def maybe_rescore(
             t0 = time.monotonic()
             raw2 = call_vlm(
                 messages, settings, diag=vlm_diag, max_tokens=max_tokens, component="rescore",
-                session_key=job_key,
+                session_key=job_key, response_format=response_format,
             )
             meta["pass2_latency_s"] = round(time.monotonic() - t0, 1)
             if "lane" in vlm_diag:
@@ -2104,7 +2182,8 @@ def _retry_without_adapter(
     diag: dict = {}
     t0 = time.monotonic()
     raw = call_vlm([{"role": "system", "content": bare}, *messages[1:]], settings, diag=diag,
-                   session_key=job_key)
+                   session_key=job_key,
+                   response_format=verdict_response_format(edit_adapter=False))
     meta["proposal_retry"] = {
         **{k: first_diag[k] for k in ("error", "finish_reason", "content_chars", "lane")
            if k in first_diag},
@@ -2202,15 +2281,17 @@ def detect_clip(clip_id: int, *, settings: Settings | None = None) -> None:
             messages = build_messages(prompt, context, frames, transcript)
             vlm_diag: dict = {}
             t0 = time.monotonic()
+            dgx_format = verdict_response_format(edit_adapter=adapter)
             raw = call_vlm(messages, settings, diag=vlm_diag, max_tokens=max_tokens,
-                           session_key=session_key("clip", clip_id))
-            # The DGX's prompt and budget; the Gemini fallback keeps `prompt` (the edit
-            # keys add no egress there).
+                           session_key=session_key("clip", clip_id), response_format=dgx_format)
+            # The DGX's prompt, budget and schema; the Gemini fallback keeps `prompt`
+            # (the edit keys add no egress there).
             dgx_prompt = prompt
             if raw is None and adapter and vlm_diag.get("error") == "truncated_json":
                 raw, vlm_diag, dgx_prompt = _retry_without_adapter(
                     messages, vlm_diag, settings, game_name, meta, session_key("clip", clip_id))
                 max_tokens = None
+                dgx_format = verdict_response_format(edit_adapter=False)
             latency_s = round(time.monotonic() - t0, 1)
 
         # Record what (if anything) ASR contributed, so a verdict is debuggable,
@@ -2266,6 +2347,7 @@ def detect_clip(clip_id: int, *, settings: Settings | None = None) -> None:
                 verdict, raw, rendition=rendition, duration_s=duration_s,
                 prompt=dgx_prompt, context=context, transcript=transcript, settings=settings,
                 max_tokens=max_tokens, job_key=session_key("clip", clip_id),
+                response_format=dgx_format,
             )
             meta["rescore"] = rescore_meta
             if rescore_meta.get("promoted"):
@@ -2443,7 +2525,8 @@ def reanalyze_clip(
             t0 = time.monotonic()
             raw = call_vlm(messages, settings, diag=vlm_diag,
                            max_tokens=EDIT_MAX_TOKENS if adapter else None,
-                           component="reanalyze", session_key=session_key("edit", request_id))
+                           component="reanalyze", session_key=session_key("edit", request_id),
+                           response_format=verdict_response_format(edit_adapter=adapter))
             latency_s = round(time.monotonic() - t0, 1)
 
         meta["had_transcript"] = transcript is not None

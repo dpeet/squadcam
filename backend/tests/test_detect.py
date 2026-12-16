@@ -3450,3 +3450,152 @@ def test_sample_frames_dense_logs_and_counts_dropped_frames_in_rescore_meta(
     assert meta["dropped"] == 1
     assert meta["extracted"] >= 1
     assert any("wrote no frame" in r.getMessage() for r in caplog.records)
+
+
+# --- verdict response_format: the json_schema the DGX decodes against ---------
+
+_PORTABLE_KEYWORDS = {"type", "properties", "required", "items", "additionalProperties", "enum"}
+
+
+def _prompt_keys(name: str) -> list[str]:
+    """The `- "key":` bullets a bundled prompt asks the model to answer with, in order."""
+    import re
+
+    text = (detect._PROMPTS_DIR / name).read_text(encoding="utf-8")
+    return re.findall(r'^- "([a-z_]+)":', text, flags=re.MULTILINE)
+
+
+def _schema(edit_adapter: bool) -> dict:
+    fmt = detect.verdict_response_format(edit_adapter=edit_adapter)
+    assert fmt["type"] == "json_schema"
+    assert fmt["json_schema"]["name"] == "verdict" and fmt["json_schema"]["strict"] is True
+    return fmt["json_schema"]["schema"]
+
+
+def _walk(node):
+    yield node
+    for child in (node.get("properties") or {}).values():
+        yield from _walk(child)
+    if isinstance(node.get("items"), dict):
+        yield from _walk(node["items"])
+
+
+def test_verdict_schema_requires_the_keys_validate_verdict_returns_but_best_frame_ts():
+    # validate_verdict reads None for an absent best_frame_ts, so it stays optional.
+    returned = set(detect.validate_verdict({}))
+    assert set(_schema(False)["required"]) == returned - {"best_frame_ts"}
+    assert returned <= set(_schema(False)["properties"])
+
+
+@pytest.mark.parametrize("prompt", ["battlefield-6.md", "detect.md"])
+def test_verdict_schema_offers_every_key_the_prompt_asks_for_in_its_order(prompt):
+    keys = _prompt_keys(prompt)
+    props = list(_schema(False)["properties"])
+    assert [k for k in props if k in keys] == keys  # constrained decoders emit in schema order
+
+
+def test_the_adapter_schema_requires_the_edit_keys_after_the_verdict_keys():
+    keys = _prompt_keys("edit-adapter.md")
+    assert keys == list(detect._EDIT_KEYS)
+    base, adapter = _schema(False), _schema(True)
+    assert list(adapter["properties"]) == [*base["properties"], *keys]
+    assert adapter["required"] == [*base["required"], *keys]
+    assert not set(keys) & set(base["properties"])  # a bare prompt can't be steered into a proposal
+    assert set(adapter["properties"]["story_type"]["enum"]) == detect._STORY_TYPES
+
+
+def test_noticed_is_offered_but_never_required():
+    # battlefield-6.md's scratchpad; detect.md doesn't ask for it.
+    for adapter in (False, True):
+        schema = _schema(adapter)
+        assert next(iter(schema["properties"])) == "noticed"
+        assert "noticed" not in schema["required"]
+
+
+@pytest.mark.parametrize("adapter", [False, True])
+def test_verdict_schema_uses_only_portable_keywords_and_closes_every_object(adapter):
+    for node in _walk(_schema(adapter)):
+        assert set(node) <= _PORTABLE_KEYWORDS, set(node) - _PORTABLE_KEYWORDS
+        if node.get("type") == "object":
+            assert node["additionalProperties"] is False
+
+
+def test_a_schema_shaped_answer_round_trips_through_validate_verdict():
+    answer = {
+        "noticed": ["~35s DOUBLE KILL"], "title": "t", "auto_post": True, "confidence": 0.8,
+        "reason": "r", "caption": "c", "tags": ["x"],
+        "segments": [{"start": 1.0, "end": 2.0, "text": "s"}], "best_frame_ts": 1.0,
+    }
+    assert set(answer) == set(_schema(False)["properties"])
+    v = detect.validate_verdict(answer)
+    assert {k: answer[k] for k in v} == v
+
+
+def test_build_vlm_payload_defaults_to_json_object_and_takes_a_response_format():
+    # The HUD icon, coop and edit-intent calls aren't verdicts and keep json_object.
+    assert detect.build_vlm_payload([], "m", DGX_ON)["response_format"] == {"type": "json_object"}
+    fmt = detect.verdict_response_format(edit_adapter=False)
+    assert detect.build_vlm_payload([], "m", DGX_ON, response_format=fmt)["response_format"] == fmt
+
+
+def test_call_vlm_posts_the_given_response_format(monkeypatch):
+    monkeypatch.setattr(detect, "_cooldown_until", 0.0)
+    monkeypatch.setattr(detect, "_probe_dgx", lambda base, timeout: None)
+    posted: list = []
+
+    def _urlopen(req, timeout=None):
+        posted.append(json.loads(req.data)["response_format"])
+        return _FakeResp(_chat_full(json.dumps(_GOOD_RAW), "stop"))
+
+    monkeypatch.setattr(detect.urllib.request, "urlopen", _urlopen)
+    fmt = detect.verdict_response_format(edit_adapter=True)
+    detect.call_vlm([], DGX_ON, response_format=fmt)
+    detect.call_vlm([], DGX_ON)
+    assert posted == [fmt, {"type": "json_object"}]
+
+
+@pytest.mark.parametrize("settings,adapter", [(DGX_ON, False), (PROPOSALS_ON, True)])
+def test_detect_clip_sends_the_schema_matching_its_prompt(db, monkeypatch, tmp_path, settings, adapter):
+    cid = _bf6_clip(db, monkeypatch, tmp_path)
+    vlm, calls = _vlm_script(_EDIT_RAW if adapter else _GOOD_RAW)
+    monkeypatch.setattr(detect, "call_vlm", vlm)
+    detect.detect_clip(cid, settings=settings)
+    assert calls[0]["response_format"] == detect.verdict_response_format(edit_adapter=adapter)
+
+
+def test_the_retry_without_the_adapter_sends_the_bare_schema(db, monkeypatch, tmp_path):
+    cid = _bf6_clip(db, monkeypatch, tmp_path)
+    vlm, calls = _vlm_script("truncated_json", _GOOD_RAW)
+    monkeypatch.setattr(detect, "call_vlm", vlm)
+    detect.detect_clip(cid, settings=PROPOSALS_ON)
+    assert [c["response_format"] for c in calls] == [
+        detect.verdict_response_format(edit_adapter=True),
+        detect.verdict_response_format(edit_adapter=False),
+    ]
+
+
+@pytest.mark.parametrize("truncate_first", [False, True])
+def test_the_rescore_pass_sends_pass_ones_schema(db, monkeypatch, tmp_path, truncate_first):
+    cid = _bf6_clip(db, monkeypatch, tmp_path)
+    monkeypatch.setattr(detect, "sample_frames_dense", lambda *a, **k: [(tmp_path / "f_01.jpg", 10.0)])
+    low = {**_EDIT_RAW, "confidence": 0.2, "auto_post": False}
+    answers = ("truncated_json", low, low) if truncate_first else (low, low)
+    vlm, calls = _vlm_script(*answers)
+    monkeypatch.setattr(detect, "call_vlm", vlm)
+    detect.detect_clip(cid, settings=PROPOSALS_ON.model_copy(update={"detect_rescore_threshold": 0.5}))
+    assert calls[-1]["component"] == "rescore"
+    assert calls[-1]["response_format"] == calls[-2]["response_format"]
+
+
+@pytest.mark.parametrize("settings,adapter", [(DGX_ON, False), (PROPOSALS_ON, True)])
+def test_reanalyze_sends_the_schema_matching_its_prompt(db, monkeypatch, tmp_path, settings, adapter):
+    cid = _bf6_clip(db, monkeypatch, tmp_path)
+    seen: dict = {}
+
+    def _vlm(messages, settings, diag=None, **k):
+        seen.update(k)
+        return dict(_GOOD_RAW)
+
+    monkeypatch.setattr(detect, "call_vlm", _vlm)
+    detect.reanalyze_clip(cid, note=_NOTE, request_id=7, settings=settings)
+    assert seen["response_format"] == detect.verdict_response_format(edit_adapter=adapter)
