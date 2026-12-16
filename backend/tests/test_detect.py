@@ -3520,15 +3520,71 @@ def test_verdict_schema_uses_only_portable_keywords_and_closes_every_object(adap
             assert node["additionalProperties"] is False
 
 
-def test_a_schema_shaped_answer_round_trips_through_validate_verdict():
-    answer = {
-        "noticed": ["~35s DOUBLE KILL"], "title": "t", "auto_post": True, "confidence": 0.8,
-        "reason": "r", "caption": "c", "tags": ["x"],
-        "segments": [{"start": 1.0, "end": 2.0, "text": "s"}], "best_frame_ts": 1.0,
-    }
-    assert set(answer) == set(_schema(False)["properties"])
+def _violations(value, schema: dict, path: str = "$") -> list[str]:
+    """A validator for exactly the keywords the verdict schema may use (jsonschema isn't a
+    dependency): type, properties, required, items, additionalProperties, enum."""
+    kinds = {"object": dict, "array": list, "string": str, "boolean": bool}
+    t = schema.get("type")
+    if t == "number":
+        ok = isinstance(value, int | float) and not isinstance(value, bool)
+    else:
+        ok = t is None or isinstance(value, kinds[t])
+    if not ok:
+        return [f"{path}: not {t}"]
+    out = [f"{path}: {value!r} not in enum"] if "enum" in schema and value not in schema["enum"] else []
+    if t == "object":
+        props = schema.get("properties", {})
+        out += [f"{path}.{k}: missing" for k in schema.get("required", []) if k not in value]
+        if schema.get("additionalProperties") is False:
+            out += [f"{path}.{k}: not allowed" for k in value if k not in props]
+        for k, sub_schema in props.items():
+            if k in value:
+                out += _violations(value[k], sub_schema, f"{path}.{k}")
+    if t == "array" and "items" in schema:
+        for i, item in enumerate(value):
+            out += _violations(item, schema["items"], f"{path}[{i}]")
+    return out
+
+
+_SCHEMA_ANSWER = {
+    "noticed": ["~35s DOUBLE KILL"], "title": "t", "auto_post": True, "confidence": 0.8,
+    "reason": "r", "caption": "c", "tags": ["x"],
+    "segments": [{"start": 1.0, "end": 2.0, "text": "s"}], "best_frame_ts": 1.0,
+}
+
+
+@pytest.mark.parametrize("adapter,answer", [
+    (False, _SCHEMA_ANSWER),
+    (True, {**_SCHEMA_ANSWER, **{k: _EDIT_RAW[k] for k in detect._EDIT_KEYS}}),
+])
+def test_a_schema_valid_answer_round_trips_through_validate_verdict(adapter, answer):
+    assert _violations(answer, _schema(adapter)) == []
     v = detect.validate_verdict(answer)
-    assert {k: answer[k] for k in v} == v
+    assert {k: answer[k] for k in v if k != "edit_proposal"} == {
+        k: x for k, x in v.items() if k != "edit_proposal"}
+    assert ("edit_proposal" in v) is adapter
+
+
+@pytest.mark.parametrize("adapter,change,expected", [
+    (False, {"segments": [{"start": 1.0, "text": "s"}]}, "$.segments[0].end: missing"),
+    (False, {"segments": [{"start": 1.0, "end": 2.0, "text": "s", "why": "x"}]},
+     "$.segments[0].why: not allowed"),
+    (False, {"confidence": "high"}, "$.confidence: not number"),
+    (False, {"auto_post": 1}, "$.auto_post: not boolean"),
+    (False, {"tags": ["x", 3]}, "$.tags[1]: not string"),
+    (False, {"story": "s"}, "$.story: not allowed"),  # a bare prompt can't carry edit keys
+    (True, {"story_type": "highlight"}, "$.story_type: 'highlight' not in enum"),
+    (True, {"edit_confidence": "maybe"}, "$.edit_confidence: 'maybe' not in enum"),
+])
+def test_the_schema_rejects_a_malformed_answer(adapter, change, expected):
+    answer = {**_SCHEMA_ANSWER, **({k: _EDIT_RAW[k] for k in detect._EDIT_KEYS} if adapter else {})}
+    assert expected in _violations({**answer, **change}, _schema(adapter))
+
+
+@pytest.mark.parametrize("key", ["title", "segments", "confidence"])
+def test_the_schema_rejects_an_answer_missing_a_required_key(key):
+    answer = {k: v for k, v in _SCHEMA_ANSWER.items() if k != key}
+    assert _violations(answer, _schema(False)) == [f"$.{key}: missing"]
 
 
 def test_build_vlm_payload_defaults_to_json_object_and_takes_a_response_format():
@@ -3574,17 +3630,25 @@ def test_the_retry_without_the_adapter_sends_the_bare_schema(db, monkeypatch, tm
     ]
 
 
-@pytest.mark.parametrize("truncate_first", [False, True])
-def test_the_rescore_pass_sends_pass_ones_schema(db, monkeypatch, tmp_path, truncate_first):
+@pytest.mark.parametrize("settings,truncate_first,adapter", [
+    (DGX_ON, False, False),
+    (PROPOSALS_ON, False, True),
+    (PROPOSALS_ON, True, False),  # the bare retry's prompt, so the bare schema
+])
+def test_the_rescore_pass_sends_the_schema_of_pass_ones_prompt(
+    db, monkeypatch, tmp_path, settings, truncate_first, adapter
+):
     cid = _bf6_clip(db, monkeypatch, tmp_path)
     monkeypatch.setattr(detect, "sample_frames_dense", lambda *a, **k: [(tmp_path / "f_01.jpg", 10.0)])
-    low = {**_EDIT_RAW, "confidence": 0.2, "auto_post": False}
+    low = {**(_EDIT_RAW if adapter else _GOOD_RAW), "confidence": 0.2, "auto_post": False}
     answers = ("truncated_json", low, low) if truncate_first else (low, low)
     vlm, calls = _vlm_script(*answers)
     monkeypatch.setattr(detect, "call_vlm", vlm)
-    detect.detect_clip(cid, settings=PROPOSALS_ON.model_copy(update={"detect_rescore_threshold": 0.5}))
-    assert calls[-1]["component"] == "rescore"
-    assert calls[-1]["response_format"] == calls[-2]["response_format"]
+    detect.detect_clip(cid, settings=settings.model_copy(update={"detect_rescore_threshold": 0.5}))
+    rescore = calls[-1]
+    assert rescore["component"] == "rescore"
+    assert rescore["response_format"] == detect.verdict_response_format(edit_adapter=adapter)
+    assert (_ADAPTER_HEADING in rescore["system"]) is adapter
 
 
 @pytest.mark.parametrize("settings,adapter", [(DGX_ON, False), (PROPOSALS_ON, True)])
