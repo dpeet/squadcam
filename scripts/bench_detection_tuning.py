@@ -253,8 +253,9 @@ def load_payload(clip_id: int) -> tuple[dict, str]:
     return rec, _sha256(raw)
 
 
-def _body(messages: list[dict], cfg: dict, model: str, max_tokens: int | None = None) -> dict:
-    body = detect.build_vlm_payload(messages, model, SETTINGS, max_tokens)
+def _body(messages: list[dict], cfg: dict, model: str, max_tokens: int | None = None,
+          fmt: dict | None = None) -> dict:
+    body = detect.build_vlm_payload(messages, model, SETTINGS, max_tokens, fmt)
     body.update(temperature=0, stream=True, stream_options={"include_usage": True})
     effort = cfg["effort"]
     if effort == "none":
@@ -362,18 +363,23 @@ def inputs(cfg: dict, clip_id: int) -> tuple[str, dict, dict]:
     prompt, source = system_prompt(cfg["prompt"], game, adapter)
     if cfg["shape"] == "reanalyze":
         prompt += detect._REANALYZE_ADAPTER
+    # The prod set sends production's verdict schema, so a prod run mirrors production;
+    # a candidate file may ask for other keys, which the schema would forbid, so it stays
+    # on json_object (None). Stored in each row, so resume never mixes the two formats.
+    fmt = (detect.verdict_response_format(edit_adapter=adapter)
+           if PROMPT_SETS[cfg["prompt"]] is None else None)
     prov = {"game": game, "prompt_source": source, "prompt_sha256": _sha256(prompt),
-            "payload_sha256": payload_sha, "sampling": sampling}
+            "payload_sha256": payload_sha, "sampling": sampling, "response_format": fmt}
     return prompt, rec, prov
 
 
-def _run_live(cfg: dict, prompt: str, rec: dict, base: str, model: str) -> dict:
+def _run_live(cfg: dict, prompt: str, rec: dict, base: str, model: str, fmt: dict | None) -> dict:
     row: dict[str, Any] = {}
     max_tokens = detect.EDIT_MAX_TOKENS if rec.get("edit_adapter") else None  # as detect_clip
     with tempfile.TemporaryDirectory(prefix="kf-tune-") as tmp:
         frames = _unpack(rec["p1"], Path(tmp))
         msgs = detect.build_messages(prompt, rec["context"], frames, rec["transcript"])
-        row["p1"] = _send(base, _body(msgs, cfg, model, max_tokens))
+        row["p1"] = _send(base, _body(msgs, cfg, model, max_tokens, fmt))
     v1 = _verdict(row["p1"])
     final = v1
     threshold = SETTINGS.detect_rescore_threshold
@@ -383,7 +389,7 @@ def _run_live(cfg: dict, prompt: str, rec: dict, base: str, model: str) -> dict:
         with tempfile.TemporaryDirectory(prefix="kf-tune-") as tmp:
             frames = _unpack(rec["p2"], Path(tmp))
             msgs = detect.build_messages(prompt, rec["context"], frames, rec["transcript"])
-            row["p2"] = _send(base, _body(msgs, cfg, model, max_tokens))
+            row["p2"] = _send(base, _body(msgs, cfg, model, max_tokens, fmt))
         v2 = _verdict(row["p2"])
         # maybe_rescore's promote rule: pass 2 wins only when it beats pass 1 AND clears the bar.
         if v2 and v2["confidence"] > v1["confidence"] and (v2["confidence"] >= threshold or v2["auto_post"]):
@@ -392,10 +398,11 @@ def _run_live(cfg: dict, prompt: str, rec: dict, base: str, model: str) -> dict:
     return row
 
 
-def _run_reanalyze(cfg: dict, prompt: str, rec: dict, base: str, model: str) -> dict:
+def _run_reanalyze(cfg: dict, prompt: str, rec: dict, base: str, model: str,
+                   fmt: dict | None) -> dict:
     msgs = rec["messages"]
     msgs[0] = {"role": "system", "content": prompt}
-    r = _send(base, _body(msgs, cfg, model))
+    r = _send(base, _body(msgs, cfg, model, fmt=fmt))
     return {"p1": r, "final": _verdict(r)}
 
 
@@ -475,15 +482,16 @@ def run(config: str, clip_ids: list[int], reps: int, tag: str | None = None) -> 
         if r["clip_id"] not in prepared:
             continue
         prov = prepared[r["clip_id"]][2]
-        # Resume only from rows built from this exact prompt and payload; rows written before
-        # provenance existed carry neither hash and so never match.
-        if (r.get("prompt_sha256"), r.get("payload_sha256")) == (prov["prompt_sha256"], prov["payload_sha256"]):
+        # Resume only from rows built from this exact prompt, payload and response_format;
+        # rows written before provenance existed carry neither hash and so never match.
+        if ((r.get("prompt_sha256"), r.get("payload_sha256"), r.get("response_format"))
+                == (prov["prompt_sha256"], prov["payload_sha256"], prov["response_format"])):
             done.add((r["clip_id"], r["rep"]))
         else:
             stale.append(f"{r['clip_id']}/{r['rep']}")
     if stale:
         sys.exit(f"{out.name} already holds {len(stale)} rows ({', '.join(stale[:8])}...) built from a "
-                 "different system prompt or payload; pass --tag <name> to write a fresh file "
+                 "different system prompt, payload or response_format; pass --tag <name> to write a fresh file "
                  "rather than mixing them")
     if cfg["lane"] in LANES:
         raw_base, model, _ = LANES[cfg["lane"]]
@@ -503,9 +511,9 @@ def run(config: str, clip_ids: list[int], reps: int, tag: str | None = None) -> 
             for wait in (*UNANSWERED_BACKOFF_S, None):
                 started = _now()
                 if cfg["shape"] == "live":
-                    row = _run_live(cfg, prompt, rec, base, model)
+                    row = _run_live(cfg, prompt, rec, base, model, prov["response_format"])
                 elif cfg["shape"] == "reanalyze":
-                    row = _run_reanalyze(cfg, prompt, rec, base, model)
+                    row = _run_reanalyze(cfg, prompt, rec, base, model, prov["response_format"])
                 else:
                     row = _run_gemini(prompt, rec, clip_id)
                 if cfg["shape"] == "gemini" or not _unanswered(row):

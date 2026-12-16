@@ -41,6 +41,8 @@ from squadcam_backend.config import get_settings
 from squadcam_backend.db import engine
 from squadcam_backend.detect import (
     _REANALYZE_ADAPTER,
+    EDIT_MAX_TOKENS,
+    _clip_length_line,
     _parse_content,
     build_messages,
     build_roster_context,
@@ -51,6 +53,7 @@ from squadcam_backend.detect import (
     verdict_response_format,
 )
 from squadcam_backend.dgx_http import UNATTENDED, bench_session_key, dgx_request
+from squadcam_backend.hud.timeline import facts_block
 from squadcam_backend.models import Clip, Game
 from squadcam_backend.probe import probe_duration
 
@@ -102,7 +105,14 @@ def prepare(clip_ids: list[int]) -> None:
             game_name = game.name if game else None
             transcript = (clip.detection_json or {}).get("transcript")
             duration = clip.duration_s or probe_duration(rendition) or 0.0
-        prompt, *_ = load_prompt(settings, game_name)
+            # The context, prompt, budget and schema reanalyze_clip builds from one
+            # adapter decision.
+            adapter = edit_adapter_on(settings, game_name)
+            if adapter and (length_line := _clip_length_line(clip.duration_s)):
+                context += f"\n{length_line}"
+            if hud_facts := facts_block(clip.hud_events_json):
+                context += f"\n\n{hud_facts}"
+        prompt, *_ = load_prompt(settings, game_name, edit_adapter=adapter)
         # Same frame count rule as reanalyze_clip.
         n = min(settings.reanalyze_max_frames, max(1, math.ceil(duration * settings.reanalyze_fps)))
         with tempfile.TemporaryDirectory(prefix="kf-bench-") as tmp:
@@ -110,9 +120,8 @@ def prepare(clip_ids: list[int]) -> None:
             assert frames, f"no frames for clip {clip_id}"
             messages = build_messages(prompt + _REANALYZE_ADAPTER, context, frames, transcript)
         payload = build_vlm_payload(
-            messages, "__MODEL__", settings,
-            response_format=verdict_response_format(
-                edit_adapter=edit_adapter_on(settings, game_name)),
+            messages, "__MODEL__", settings, EDIT_MAX_TOKENS if adapter else None,
+            response_format=verdict_response_format(edit_adapter=adapter),
         )
         path = PAYLOAD_DIR / f"clip_{clip_id}.json"
         path.write_text(json.dumps(payload))
@@ -254,6 +263,10 @@ def run(host: str) -> None:
     for entry in manifest:
         clip_id = entry["clip_id"]
         payload = json.loads((PAYLOAD_DIR / f"clip_{clip_id}.json").read_text())
+        if payload.get("response_format", {}).get("type") != "json_schema":
+            # A body prepared before verdict calls carried the schema isn't what
+            # production sends.
+            sys.exit(f"clip {clip_id}'s body predates the verdict schema: rerun `prepare`")
         started = _now()
         try:
             result = stream_request(base, _bench_body(payload, cfg["model"]))
