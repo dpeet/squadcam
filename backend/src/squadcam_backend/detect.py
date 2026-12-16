@@ -1121,8 +1121,9 @@ def _http_error_detail(exc: urllib.error.HTTPError) -> dict:
 
 
 def _parse_content(content: str | None) -> dict | None:
-    """Parse the model's message content into a dict. Defensive: json_object mode
-    returns bare JSON, but strip a code fence if a future prompt/model adds one."""
+    """Parse the model's message content into a dict. Defensive: json_object and
+    json_schema modes return bare JSON, but strip a code fence if a future prompt/model
+    adds one."""
     if not isinstance(content, str) or not content.strip():
         return None
     text = content.strip()
