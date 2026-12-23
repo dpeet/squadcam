@@ -2731,6 +2731,33 @@ def test_call_vlm_router_503_keeps_the_routers_body(monkeypatch):
     assert "/v1/bringup" in diag["error_detail"]["hint"]
 
 
+def test_call_vlm_router_503_with_a_long_profile_list_is_still_no_vision(monkeypatch):
+    # The router's hint names every profile that could serve the request, so a refusal
+    # has no fixed size; a cut-off body loses its `code` and reads as a different failure.
+    import io
+
+    monkeypatch.setattr(detect, "_cooldown_until", 0.0)
+    body = json.dumps({"error": {
+        "message": "nothing serving auto-vision", "type": "router_error", "code": "no_capacity",
+        "hint": {"profiles": [
+            {"profile": f"vision-{i}", "bringup": {"method": "POST", "path": "/v1/bringup"}}
+            for i in range(1000)]}}}).encode()
+    assert len(body) > 64 * 1024
+
+    def _open(req, timeout):
+        if req.get_full_url().endswith("/v1/models"):
+            return _FakeResp(_router_models(vision_loaded=False))
+        raise detect.urllib.error.HTTPError(
+            req.full_url, 503, "Service Unavailable", Message(), io.BytesIO(body))
+
+    monkeypatch.setattr(detect.urllib.request, "urlopen", _open)
+    diag: dict = {}
+    assert detect.call_vlm([], DGX_ROUTER, diag=diag) is None
+    assert diag["error"] == "dgx_no_vision"
+    assert diag["error_detail"]["code"] == "no_capacity"
+    assert len(diag["error_detail"]["hint"]) <= 500  # persisted detail stays short
+
+
 @pytest.mark.parametrize(("status", "body"), [
     (429, b'{"error": {"message": "rate limited", "type": "requests", "code": "rate_limit"}}'),
     (502, b"<html>Bad Gateway</html>"),

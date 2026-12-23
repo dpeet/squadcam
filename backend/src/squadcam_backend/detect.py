@@ -1111,7 +1111,9 @@ def _http_error_detail(exc: urllib.error.HTTPError) -> dict:
     detail = describe(exc)
     raw = b""
     with contextlib.suppress(Exception):
-        raw = exc.read(4096)
+        # Uncapped, like the success path's read, because the router's hint lists every
+        # candidate profile and a cut-off body doesn't parse, which loses `code`.
+        raw = exc.read()
     why = parse_router_error(raw, exc.headers)
     detail.update({k: redact(v) for k, v in why.items()})
     body = raw.decode("utf-8", "replace").strip()
