@@ -2155,7 +2155,6 @@ def test_trim_rebuild_persists_process_json(monkeypatch, tmp_path):
 
     with Session(engine) as session:
         user = User(
-            email="d@e",
             gamertag="d",
             real_name="Devon",
             resilio_folder="atlas",
@@ -2217,7 +2216,6 @@ def test_backfill_rendition_audio_persists_process_json(monkeypatch, tmp_path):
 
     with Session(engine) as session:
         user = User(
-            email="d@e",
             gamertag="d",
             real_name="Devon",
             resilio_folder="atlas",
